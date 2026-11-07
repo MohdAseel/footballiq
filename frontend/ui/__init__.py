@@ -1,0 +1,1 @@
+"""FootballIQ Streamlit user interface."""

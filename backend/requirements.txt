@@ -1,0 +1,12 @@
+# FastAPI backend: REST API for the UI, MLflow registry client, Prometheus instrumentation.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+httpx>=0.27
+prometheus-client>=0.20
+pandas>=2.2
+pyarrow>=17.0
+numpy>=1.26
+PyYAML>=6.0
+mlflow-skinny>=3.1

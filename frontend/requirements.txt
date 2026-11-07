@@ -1,0 +1,6 @@
+# Streamlit UI. Talks to the backend only through REST (API_BASE_URL).
+streamlit>=1.40
+plotly>=5.24
+httpx>=0.27
+pandas>=2.2
+prometheus-client>=0.20

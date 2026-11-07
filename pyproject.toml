@@ -13,13 +13,22 @@ extend-exclude = ["data", "models", "reports", "logs"]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
 ignore = ["N803", "N806"]  # sklearn convention: X, X_train
 
+[tool.ruff.lint.isort]
+known-first-party = ["app", "ui", "pipelines", "backend", "frontend"]
+
+[tool.ruff.lint.per-file-ignores]
+# Streamlit derives page names from file names (Home.py, 1_Player_Profile.py).
+"frontend/ui/Home.py" = ["N999"]
+"frontend/ui/pages/*.py" = ["N999"]
+
 [tool.black]
 line-length = 100
 target-version = ["py312"]
 
 [tool.pytest.ini_options]
-testpaths = ["pipelines/tests"]
-addopts = "-ra"
+testpaths = ["pipelines/tests", "backend/tests", "frontend/tests"]
+pythonpath = [".", "backend", "frontend"]
+addopts = "-ra --import-mode=importlib"
 markers = [
     "slow: tests that start Ray or train models",
     "integration: tests that need running services",

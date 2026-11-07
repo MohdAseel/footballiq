@@ -16,6 +16,7 @@ x-ml-environment: &ml-environment
   RAY_NUM_CPUS: ${RAY_NUM_CPUS:-8}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   PYTHONPATH: /app   # Ray worker processes import the pipelines package from the bind mount
+  MPLCONFIGDIR: /tmp/matplotlib
 
 services:
   mlflow:
@@ -27,9 +28,83 @@ services:
       - "5000:5000"
     environment:
       MLFLOW_EXTRA_ARGS: >-
+        --workers 2
         --allowed-hosts mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
     volumes:
       - ${FIQ_STORE:?Set FIQ_STORE in .env}/mlflow:/mlflow
+    restart: unless-stopped
+
+  # MLflow scoring server for the registry alias "champion"; restarts itself on a new version.
+  model-server:
+    image: footballiq-ml:${IMAGE_TAG:-latest}
+    command: ["python", "-m", "pipelines.serve.watch_and_serve"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_NAME: footballiq-role-classifier
+      MODEL_ALIAS: champion
+      MODEL_SERVER_PORT: "5001"
+      MODEL_SERVER_WORKERS: ${MODEL_SERVER_WORKERS:-2}
+      POLL_SECONDS: "30"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
+    expose:
+      - "5001"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5001/ping', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: footballiq-backend:${IMAGE_TAG:-latest}
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_SERVER_URL: http://model-server:5001
+      MODEL_NAME: footballiq-role-classifier
+      RUNNER_URL: ${RUNNER_URL:-}
+      CORS_ORIGINS: http://localhost:8501
+      DVC_YAML_PATH: /app/dvc.yaml
+      BACKEND_WORKERS: ${BACKEND_WORKERS:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "2"
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "15"
+    volumes:
+      - ./dvc.yaml:/app/dvc.yaml:ro   # pipeline DAG shown in the console
+    ports:
+      - "8000:8000"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      model-server:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: footballiq-frontend:${IMAGE_TAG:-latest}
+    environment:
+      API_BASE_URL: http://backend:8000/api/v1
+      GRAFANA_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000}
+      MLFLOW_URL: ${MLFLOW_PUBLIC_URL:-http://localhost:5000}
+      FRONTEND_METRICS_PORT: "9101"
+    ports:
+      - "8501:8501"
+    expose:
+      - "9101"   # Prometheus metrics (internal only)
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
   pushgateway:

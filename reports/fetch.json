@@ -1,0 +1,20 @@
+{
+  "competitions": [
+    "Premier League 2015/2016",
+    "La Liga 2015/2016",
+    "Serie A 2015/2016",
+    "Ligue 1 2015/2016"
+  ],
+  "duration_s": 3.79,
+  "failures": [],
+  "files_downloaded": 0,
+  "files_failed": 0,
+  "files_per_s": 0.0,
+  "files_pruned": 0,
+  "files_skipped": 3034,
+  "files_total": 3034,
+  "matches": 1517,
+  "mb_per_s": 0.0,
+  "source_mb_downloaded": 0.0,
+  "stored_mb": 442.56
+}

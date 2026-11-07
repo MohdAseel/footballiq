@@ -68,7 +68,6 @@ stages:
       - data/processed/player_features.parquet
     outs:
       - reports/eda
-    metrics:
       - reports/eda_summary.json:
           cache: false
 

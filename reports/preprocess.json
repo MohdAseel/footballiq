@@ -1,0 +1,20 @@
+{
+  "events": 5321459,
+  "failures": [],
+  "files": 3034,
+  "input_mb": 442.56,
+  "matches": 1517,
+  "matches_failed": 0,
+  "player_match_rows": 42096,
+  "position_rows": 56508,
+  "ray_events_per_s": 383245.1,
+  "ray_files_per_s": 218.51,
+  "ray_matches_per_s": 109.25,
+  "ray_mb_per_s": 31.87,
+  "ray_seconds": 13.89,
+  "ray_workers": 8,
+  "sequential_matches_per_s": 19.3,
+  "sequential_sample_events": 87910,
+  "sequential_sample_matches": 24,
+  "speedup_vs_sequential": 5.66
+}

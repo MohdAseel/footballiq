@@ -1,0 +1,25 @@
+{
+  "after_exclude_roles": 1548,
+  "after_min_minutes": 1670,
+  "after_min_role_share": 1523,
+  "class_counts": {
+    "AM": 52,
+    "CB": 299,
+    "CF": 210,
+    "CM": 122,
+    "DM": 227,
+    "FB": 315,
+    "W": 298
+  },
+  "competition_counts": {
+    "La Liga": 390,
+    "Ligue 1": 394,
+    "Premier League": 355,
+    "Serie A": 384
+  },
+  "n_features": 32,
+  "player_seasons_total": 2214,
+  "quality_passed": 1,
+  "quality_problems": [],
+  "rows": 1523
+}

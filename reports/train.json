@@ -1,0 +1,30 @@
+{
+  "ablation_macro_f1": {
+    "attacking": 0.82572,
+    "defending": 0.80674,
+    "passing": 0.83961,
+    "possession": 0.83026,
+    "spatial": 0.79089
+  },
+  "best_family": "logreg",
+  "best_hyperparameters": {
+    "C": 1.0
+  },
+  "candidates": 11,
+  "cv_accuracy": 0.89328,
+  "cv_accuracy_std": 0.01441,
+  "cv_log_loss": 0.29182,
+  "cv_log_loss_std": 0.03695,
+  "cv_macro_f1": 0.83757,
+  "cv_macro_f1_std": 0.02148,
+  "cv_top2_accuracy": 0.97455,
+  "cv_top2_accuracy_std": 0.0121,
+  "experiment_id": "2",
+  "final_fit_seconds": 0.066,
+  "git_commit": "21e6969e6ca116d276a16f9d808ee7140ca68f00",
+  "git_dirty": false,
+  "model_uri": "models:/m-f394ceb43a0242938aa7865198c8ebd7",
+  "n_features": 32,
+  "run_id": "c741df660c584ad59aa4ba36b82e26e0",
+  "train_rows": 1218
+}

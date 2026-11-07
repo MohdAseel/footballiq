@@ -1,0 +1,288 @@
+{
+  "class_counts": {
+    "AM": 52,
+    "CB": 299,
+    "CF": 210,
+    "CM": 122,
+    "DM": 227,
+    "FB": 315,
+    "W": 298
+  },
+  "competition_counts": {
+    "La Liga": 390,
+    "Ligue 1": 394,
+    "Premier League": 355,
+    "Serie A": 384
+  },
+  "feature_stats": {
+    "aerials_won_p90": {
+      "max": 12.7085,
+      "mean": 2.047,
+      "min": 0.0,
+      "std": 1.4406
+    },
+    "assists_p90": {
+      "max": 0.7357,
+      "mean": 0.0796,
+      "min": 0.0,
+      "std": 0.0981
+    },
+    "avg_width": {
+      "max": 31.7326,
+      "mean": 21.2112,
+      "min": 9.4014,
+      "std": 4.9084
+    },
+    "avg_x": {
+      "max": 86.4709,
+      "mean": 61.2934,
+      "min": 33.0892,
+      "std": 13.1286
+    },
+    "ball_losses_p90": {
+      "max": 9.4787,
+      "mean": 2.7759,
+      "min": 0.0,
+      "std": 2.06
+    },
+    "ball_recoveries_p90": {
+      "max": 10.3343,
+      "mean": 4.235,
+      "min": 0.4797,
+      "std": 1.3429
+    },
+    "blocks_p90": {
+      "max": 4.3557,
+      "mean": 1.8742,
+      "min": 0.3302,
+      "std": 0.6077
+    },
+    "carries_p90": {
+      "max": 105.0857,
+      "mean": 33.6381,
+      "min": 8.658,
+      "std": 11.1588
+    },
+    "clearances_p90": {
+      "max": 10.1486,
+      "mean": 2.2077,
+      "min": 0.0,
+      "std": 1.9206
+    },
+    "crosses_p90": {
+      "max": 6.4535,
+      "mean": 1.2242,
+      "min": 0.0,
+      "std": 1.1418
+    },
+    "dribble_success": {
+      "max": 1.0,
+      "mean": 0.5773,
+      "min": 0.0,
+      "std": 0.1842
+    },
+    "dribbles_att_p90": {
+      "max": 8.271,
+      "mean": 1.6871,
+      "min": 0.0,
+      "std": 1.3746
+    },
+    "fouls_committed_p90": {
+      "max": 4.3112,
+      "mean": 1.4843,
+      "min": 0.0,
+      "std": 0.6652
+    },
+    "goals_p90": {
+      "max": 1.2841,
+      "mean": 0.1211,
+      "min": 0.0,
+      "std": 0.1618
+    },
+    "interceptions_p90": {
+      "max": 3.9861,
+      "mean": 1.1741,
+      "min": 0.0,
+      "std": 0.6776
+    },
+    "key_passes_p90": {
+      "max": 4.0762,
+      "mean": 0.8414,
+      "min": 0.0,
+      "std": 0.6382
+    },
+    "long_passes_p90": {
+      "max": 21.1838,
+      "mean": 6.4221,
+      "min": 0.1841,
+      "std": 3.358
+    },
+    "npxg_p90": {
+      "max": 0.7764,
+      "mean": 0.1096,
+      "min": 0.0,
+      "std": 0.1188
+    },
+    "pass_completion": {
+      "max": 0.9404,
+      "mean": 0.7614,
+      "min": 0.5111,
+      "std": 0.0745
+    },
+    "passes_att_p90": {
+      "max": 121.4081,
+      "mean": 43.0467,
+      "min": 14.0644,
+      "std": 13.8565
+    },
+    "passes_into_box_p90": {
+      "max": 5.0671,
+      "mean": 0.6924,
+      "min": 0.0,
+      "std": 0.558
+    },
+    "pressures_p90": {
+      "max": 40.1223,
+      "mean": 15.6916,
+      "min": 3.2964,
+      "std": 5.55
+    },
+    "progressive_carries_p90": {
+      "max": 10.4916,
+      "mean": 2.8485,
+      "min": 0.0,
+      "std": 1.918
+    },
+    "progressive_passes_p90": {
+      "max": 21.7912,
+      "mean": 5.8631,
+      "min": 0.156,
+      "std": 3.1085
+    },
+    "receipts_p90": {
+      "max": 111.1435,
+      "mean": 34.4487,
+      "min": 7.2348,
+      "std": 11.2238
+    },
+    "shots_on_target_p90": {
+      "max": 2.7822,
+      "mean": 0.4029,
+      "min": 0.0,
+      "std": 0.4063
+    },
+    "shots_p90": {
+      "max": 6.262,
+      "mean": 1.2072,
+      "min": 0.0,
+      "std": 0.9631
+    },
+    "std_x": {
+      "max": 33.4559,
+      "mean": 23.6745,
+      "min": 15.2143,
+      "std": 3.1254
+    },
+    "std_y": {
+      "max": 31.4635,
+      "mean": 18.6465,
+      "min": 8.3716,
+      "std": 4.7585
+    },
+    "tackles_p90": {
+      "max": 4.9709,
+      "mean": 1.9039,
+      "min": 0.0,
+      "std": 0.8972
+    },
+    "through_balls_p90": {
+      "max": 3.4315,
+      "mean": 0.1968,
+      "min": 0.0,
+      "std": 0.2411
+    },
+    "touches_in_box_p90": {
+      "max": 6.9943,
+      "mean": 1.138,
+      "min": 0.0,
+      "std": 1.0552
+    }
+  },
+  "features": 32,
+  "minutes_median": 1756.981,
+  "missing_values": 0,
+  "pca_2d_explained_variance": 0.5131,
+  "role_means": {
+    "AM": {
+      "avg_width": 19.548,
+      "avg_x": 70.524,
+      "clearances_p90": 0.588,
+      "crosses_p90": 1.472,
+      "dribbles_att_p90": 2.543,
+      "npxg_p90": 0.146,
+      "passes_att_p90": 46.747,
+      "tackles_p90": 1.577
+    },
+    "CB": {
+      "avg_width": 17.39,
+      "avg_x": 41.092,
+      "clearances_p90": 5.329,
+      "crosses_p90": 0.155,
+      "dribbles_att_p90": 0.333,
+      "npxg_p90": 0.039,
+      "passes_att_p90": 42.064,
+      "tackles_p90": 1.686
+    },
+    "CF": {
+      "avg_width": 18.021,
+      "avg_x": 78.964,
+      "clearances_p90": 0.673,
+      "crosses_p90": 0.799,
+      "dribbles_att_p90": 1.982,
+      "npxg_p90": 0.313,
+      "passes_att_p90": 25.339,
+      "tackles_p90": 0.865
+    },
+    "CM": {
+      "avg_width": 19.254,
+      "avg_x": 63.159,
+      "clearances_p90": 1.188,
+      "crosses_p90": 1.008,
+      "dribbles_att_p90": 1.78,
+      "npxg_p90": 0.089,
+      "passes_att_p90": 49.334,
+      "tackles_p90": 2.326
+    },
+    "DM": {
+      "avg_width": 16.91,
+      "avg_x": 56.797,
+      "clearances_p90": 1.834,
+      "crosses_p90": 0.473,
+      "dribbles_att_p90": 1.134,
+      "npxg_p90": 0.05,
+      "passes_att_p90": 52.692,
+      "tackles_p90": 2.619
+    },
+    "FB": {
+      "avg_width": 28.573,
+      "avg_x": 58.535,
+      "clearances_p90": 2.722,
+      "crosses_p90": 2.043,
+      "dribbles_att_p90": 1.387,
+      "npxg_p90": 0.031,
+      "passes_att_p90": 50.434,
+      "tackles_p90": 2.397
+    },
+    "W": {
+      "avg_width": 23.879,
+      "avg_x": 73.076,
+      "clearances_p90": 0.598,
+      "crosses_p90": 2.35,
+      "dribbles_att_p90": 3.389,
+      "npxg_p90": 0.168,
+      "passes_att_p90": 38.135,
+      "tackles_p90": 1.673
+    }
+  },
+  "rows": 1523
+}

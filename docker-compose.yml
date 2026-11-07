@@ -1,0 +1,64 @@
+# FootballIQ services. Machine-specific values come from .env (see .env.example).
+# Usage (identical on Windows PowerShell and Linux bash):
+#   docker compose up -d                              start long-running services
+#   docker compose run --rm pipeline python -m pipelines.run   run the DVC pipeline (CI)
+name: footballiq
+
+x-ml-environment: &ml-environment
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  MLFLOW_HTTP_REQUEST_MAX_RETRIES: "2"
+  MLFLOW_HTTP_REQUEST_TIMEOUT: "30"
+  PUSHGATEWAY_URL: http://pushgateway:9091
+  HOST_OS: ${HOST_OS:-unknown}
+  GIT_COMMIT: ${GIT_COMMIT:-}
+  ALLOW_DIRTY: ${ALLOW_DIRTY:-0}
+  PIPELINE_RUN_ID: ${PIPELINE_RUN_ID:-}
+  RAY_NUM_CPUS: ${RAY_NUM_CPUS:-8}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  PYTHONPATH: /app   # Ray worker processes import the pipelines package from the bind mount
+
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: infra/mlflow/Dockerfile
+    image: footballiq-mlflow:${IMAGE_TAG:-latest}
+    ports:
+      - "5000:5000"
+    environment:
+      MLFLOW_EXTRA_ARGS: >-
+        --allowed-hosts mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+    volumes:
+      - ${FIQ_STORE:?Set FIQ_STORE in .env}/mlflow:/mlflow
+    restart: unless-stopped
+
+  pushgateway:
+    image: prom/pushgateway:v1.9.0
+    # Host port is configurable: Windows (Hyper-V) may reserve the 9080-9179 range.
+    ports:
+      - "${PUSHGATEWAY_HOST_PORT:-19091}:9091"
+    restart: unless-stopped
+
+  # On-demand pipeline container (DVC, Ray, training, tests). Not started by `docker compose up`.
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipelines/Dockerfile
+      args:
+        FIQ_UID: ${FIQ_UID:-1000}
+        FIQ_GID: ${FIQ_GID:-1000}
+    image: footballiq-ml:${IMAGE_TAG:-latest}
+    profiles: ["tools"]
+    user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
+    working_dir: /app
+    environment:
+      <<: *ml-environment
+    volumes:
+      - ./:/app
+      - ${FIQ_STORE:?Set FIQ_STORE in .env}/dvc-remote:/dvc-remote
+    shm_size: "2gb"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      pushgateway:
+        condition: service_started

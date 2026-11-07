@@ -1,0 +1,27 @@
+[project]
+name = "footballiq"
+version = "0.1.0"
+description = "Football player role classification with a full AIOps lifecycle."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data", "models", "reports", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
+ignore = ["N803", "N806"]  # sklearn convention: X, X_train
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.pytest.ini_options]
+testpaths = ["pipelines/tests"]
+addopts = "-ra"
+markers = [
+    "slow: tests that start Ray or train models",
+    "integration: tests that need running services",
+]
+filterwarnings = ["ignore::DeprecationWarning"]

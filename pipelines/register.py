@@ -1,0 +1,105 @@
+"""Stage ``register``: deployment gate and MLflow model registry update.
+
+A model is registered only if it passes the acceptance criteria. It becomes ``champion`` only
+if it is at least as good as the current champion (plus ``min_improvement``); the previous
+champion keeps the ``previous`` alias, which is what rollback switches back to.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import mlflow
+from mlflow.exceptions import MlflowException
+from mlflow.tracking import MlflowClient
+
+from pipelines.common.config import get_paths, load_params
+from pipelines.common.io import read_json, write_json
+from pipelines.common.logging_utils import get_logger
+from pipelines.common.mlflow_utils import configure_mlflow
+from pipelines.common.stage import stage_run
+
+logger = get_logger(__name__)
+
+
+def decide_promotion(new_score: float, acceptance_passed: bool, champion_score: float | None,
+                     min_improvement: float) -> tuple[bool, bool, str]:
+    """Decide whether to register and whether to promote a candidate model.
+
+    Returns:
+        ``(register, promote, reason)``.
+    """
+    if not acceptance_passed:
+        return False, False, "acceptance criteria not met"
+    if champion_score is None:
+        return True, True, "no current champion"
+    if new_score >= champion_score + min_improvement:
+        return True, True, f"macro-F1 {new_score:.4f} >= champion {champion_score:.4f}"
+    return True, False, f"macro-F1 {new_score:.4f} below champion {champion_score:.4f}"
+
+
+def current_champion(client: MlflowClient, name: str, alias: str) -> Any | None:
+    """Return the model version holding ``alias`` or ``None``."""
+    try:
+        return client.get_model_version_by_alias(name, alias)
+    except MlflowException:
+        return None
+
+
+def main() -> None:
+    """Entry point: ``python -m pipelines.register``."""
+    paths, params = get_paths(), load_params()
+    cfg = params["register"]
+    name, champ_alias, prev_alias = cfg["model_name"], cfg["champion_alias"], cfg["previous_alias"]
+    with stage_run("register") as stage:
+        train_report = read_json(paths.reports / "train.json")
+        metrics = read_json(paths.reports / "metrics.json")
+        configure_mlflow("footballiq-training")
+        client = MlflowClient()
+
+        champion = current_champion(client, name, champ_alias)
+        champion_score = None
+        if champion is not None:
+            champion_score = float(champion.tags.get("test_macro_f1", "nan"))
+        register, promote, reason = decide_promotion(
+            metrics["macro_f1"], bool(metrics["acceptance_passed"]), champion_score,
+            float(cfg["min_improvement"]))
+
+        report: dict[str, Any] = {
+            "decided_at": datetime.now(UTC).isoformat(),
+            "model_name": name,
+            "candidate_run_id": train_report["run_id"],
+            "candidate_macro_f1": metrics["macro_f1"],
+            "champion_before": champion.version if champion is not None else None,
+            "champion_before_macro_f1": champion_score,
+            "registered": register,
+            "promoted": promote,
+            "reason": reason,
+            "version": None,
+        }
+        if register:
+            version = mlflow.register_model(train_report["model_uri"], name)
+            tags = {"test_macro_f1": str(metrics["macro_f1"]),
+                    "test_top2_accuracy": str(metrics["top2_accuracy"]),
+                    "git_commit": train_report["git_commit"],
+                    "train_run_id": train_report["run_id"],
+                    "model_family": train_report["best_family"]}
+            for key, value in tags.items():
+                client.set_model_version_tag(name, version.version, key, value)
+            report["version"] = version.version
+            if promote:
+                if champion is not None:
+                    client.set_registered_model_alias(name, prev_alias, champion.version)
+                client.set_registered_model_alias(name, champ_alias, version.version)
+        report["champion_after"] = (current_champion(client, name, champ_alias).version
+                                    if register or champion is not None else None)
+        write_json(paths.reports / "register.json", report)
+        stage.log_metric("registered", int(register))
+        stage.log_metric("promoted", int(promote))
+        stage.log_info("reason", reason)
+        logger.info("Registry decision: %s (version %s)", reason, report["version"])
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+# Runtime dependencies of the footballiq-ml image (pipeline stages, model server, runner).
+dvc>=3.50
+mlflow>=3.1
+ray>=2.40
+pandas>=2.2
+pyarrow>=17.0
+numpy>=1.26
+scikit-learn>=1.5
+shap>=0.46
+matplotlib>=3.9
+requests>=2.32
+orjson>=3.10
+PyYAML>=6.0
+prometheus-client>=0.20
+joblib>=1.4

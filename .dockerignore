@@ -1,0 +1,14 @@
+.git
+.dvc/cache
+.dvc/tmp
+data/
+models/
+reports/
+logs/
+mlruns/
+docs/
+.venv/
+.env
+**/__pycache__
+**/.pytest_cache
+.ruff_cache

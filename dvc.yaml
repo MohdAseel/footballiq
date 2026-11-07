@@ -1,0 +1,147 @@
+# DVC DAG = the CI pipeline. Run inside the pipeline container:
+#   docker compose run --rm pipeline python -m pipelines.run     (dvc repro with a run id)
+#   docker compose run --rm pipeline dvc dag                      (show the DAG)
+stages:
+  fetch:
+    cmd: python -m pipelines.fetch
+    deps:
+      - pipelines/common
+      - pipelines/fetch.py
+    params:
+      - data
+    outs:
+      - data/raw:
+          persist: true   # incremental: existing files are kept and skipped on re-runs
+    metrics:
+      - reports/fetch.json:
+          cache: false
+
+  validate_raw:
+    cmd: python -m pipelines.validate
+    deps:
+      - pipelines/common
+      - pipelines/validate.py
+      - data/raw
+    params:
+      - seed
+      - validate
+    metrics:
+      - reports/validation_raw.json:
+          cache: false
+
+  preprocess:
+    cmd: python -m pipelines.preprocess_ray
+    deps:
+      - pipelines/common
+      - pipelines/preprocess_ray.py
+      - pipelines/event_stats.py
+      - data/raw
+      - reports/validation_raw.json
+    params:
+      - preprocess
+    outs:
+      - data/interim
+    metrics:
+      - reports/preprocess.json:
+          cache: false
+
+  features:
+    cmd: python -m pipelines.features
+    deps:
+      - pipelines/common
+      - pipelines/features.py
+      - pipelines/feature_catalog.py
+      - data/interim
+    params:
+      - features
+    outs:
+      - data/processed/player_features.parquet
+    metrics:
+      - reports/features.json:
+          cache: false
+
+  eda:
+    cmd: python -m pipelines.eda
+    deps:
+      - pipelines/common
+      - pipelines/eda.py
+      - data/processed/player_features.parquet
+    outs:
+      - reports/eda
+    metrics:
+      - reports/eda_summary.json:
+          cache: false
+
+  split:
+    cmd: python -m pipelines.split
+    deps:
+      - pipelines/common
+      - pipelines/split.py
+      - data/processed/player_features.parquet
+    params:
+      - seed
+      - split
+    outs:
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+    metrics:
+      - reports/split.json:
+          cache: false
+
+  train:
+    cmd: python -m pipelines.train
+    deps:
+      - pipelines/common
+      - pipelines/train.py
+      - pipelines/model
+      - pipelines/feature_catalog.py
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+      - data/processed/player_features.parquet
+    params:
+      - seed
+      - train
+    outs:
+      - models/model
+      - models/serving_bundle
+      - reports/train_plots
+    metrics:
+      - reports/train.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m pipelines.evaluate
+    deps:
+      - pipelines/common
+      - pipelines/evaluate.py
+      - models/model
+      - data/processed/test.parquet
+      - reports/train.json
+    params:
+      - seed
+      - evaluate
+    outs:
+      - reports/evaluation
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  register:
+    cmd: python -m pipelines.register
+    deps:
+      - pipelines/common
+      - pipelines/register.py
+      - reports/metrics.json
+      - reports/train.json
+    params:
+      - register
+    outs:
+      - reports/register.json:
+          cache: false
+
+plots:
+  - reports/evaluation/confusion_matrix.png
+  - reports/evaluation/per_class_f1.png
+  - reports/evaluation/permutation_importance.png
+  - reports/train_plots/ablation.png
+  - reports/eda/pca_by_role.png

@@ -1,0 +1,44 @@
+name: footballiq
+
+# Same image as the DVC pipeline service, so `mlflow run` and `dvc repro` share one environment.
+# Example (host with mlflow installed, compose stack running):
+#   mlflow run . -e train --docker-args network=footballiq_default \
+#     -P allow_dirty=0
+docker_env:
+  image: footballiq-ml:latest
+  environment:
+    - ["MLFLOW_TRACKING_URI", "http://mlflow:5000"]
+    - "GIT_COMMIT"
+    - "HOST_OS"
+
+entry_points:
+  main:
+    command: "python -m pipelines.run"
+
+  fetch:
+    command: "python -m pipelines.fetch"
+
+  validate:
+    command: "python -m pipelines.validate"
+
+  preprocess:
+    parameters:
+      ray_num_cpus: {type: string, default: "8"}
+    command: "RAY_NUM_CPUS={ray_num_cpus} python -m pipelines.preprocess_ray"
+
+  features:
+    command: "python -m pipelines.features"
+
+  split:
+    command: "python -m pipelines.split"
+
+  train:
+    parameters:
+      allow_dirty: {type: string, default: "0"}
+    command: "ALLOW_DIRTY={allow_dirty} python -m pipelines.train"
+
+  evaluate:
+    command: "python -m pipelines.evaluate"
+
+  register:
+    command: "python -m pipelines.register"

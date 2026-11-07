@@ -30,6 +30,16 @@ async def _refresh_loop(services: Services, interval: float) -> None:
         await asyncio.to_thread(services.refresh)
 
 
+async def _drift_loop(services: Services, interval: float) -> None:
+    """Periodically recompute drift so Prometheus alerting sees current PSI values."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await asyncio.to_thread(services.evaluate_drift)
+        except Exception as exc:  # noqa: BLE001 - monitoring must not stop the loop
+            logger.warning("Drift evaluation failed: %s", exc)
+
+
 def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:
     """Build the application; ``services`` can be injected by tests."""
     settings = settings or get_settings()
@@ -40,15 +50,17 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         container = services or Services(settings)
         app.state.services = container
         await asyncio.to_thread(container.refresh)
-        task = asyncio.create_task(_refresh_loop(container, settings.refresh_seconds))
+        tasks = [asyncio.create_task(_refresh_loop(container, settings.refresh_seconds)),
+                 asyncio.create_task(_drift_loop(container, settings.drift_eval_seconds))]
         logger.info("Backend started (model version %s)",
                     container._bundle.version if container._bundle else None)
         try:
             yield
         finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+            for task in tasks:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
 
     app = FastAPI(
         title="FootballIQ API",

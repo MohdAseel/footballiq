@@ -1,0 +1,59 @@
+# Prometheus scrape configuration for FootballIQ (service names resolve on the compose network).
+# A 10 s interval keeps the Grafana dashboards close to real time.
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+  external_labels:
+    project: footballiq
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # FastAPI backend: requests, latency, errors, inference time, predictions, drift, process.
+  - job_name: backend
+    static_configs:
+      - targets: ["backend:8000"]
+
+  # Streamlit UI: page views, backend call latency and errors seen by users, process.
+  - job_name: frontend
+    static_configs:
+      - targets: ["frontend:9101"]
+
+  # Model server supervisor: served version, health probe, restarts, CPU/memory of scoring tree.
+  - job_name: model-server
+    static_configs:
+      - targets: ["model-server:9102"]
+
+  # Pipeline runner: triggers, runs, durations, success of the last run.
+  - job_name: pipeline-runner
+    static_configs:
+      - targets: ["pipeline-runner:8100"]
+
+  # MLflow tracking server (prometheus-flask-exporter): request count and latency.
+  - job_name: mlflow
+    static_configs:
+      - targets: ["mlflow:5000"]
+
+  # Short-lived pipeline stages push their metrics here; keep the pushed job/stage labels.
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ["pushgateway:9091"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]

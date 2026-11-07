@@ -44,11 +44,13 @@ services:
       MODEL_ALIAS: champion
       MODEL_SERVER_PORT: "5001"
       MODEL_SERVER_WORKERS: ${MODEL_SERVER_WORKERS:-2}
+      MODEL_SERVER_METRICS_PORT: "9102"
       POLL_SECONDS: "30"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
     expose:
-      - "5001"
+      - "5001"   # scoring API (backend only)
+      - "9102"   # Prometheus metrics of the supervisor and scoring process tree
     healthcheck:
       test: ["CMD", "python", "-c",
              "import urllib.request; urllib.request.urlopen('http://localhost:5001/ping', timeout=4)"]
@@ -70,7 +72,7 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MODEL_SERVER_URL: http://model-server:5001
       MODEL_NAME: footballiq-role-classifier
-      RUNNER_URL: ${RUNNER_URL:-}
+      RUNNER_URL: ${RUNNER_URL:-http://pipeline-runner:8100}   # empty disables pipeline triggers
       CORS_ORIGINS: http://localhost:8501
       DVC_YAML_PATH: /app/dvc.yaml
       BACKEND_WORKERS: ${BACKEND_WORKERS:-1}
@@ -107,11 +109,103 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Executes the DVC pipeline on request (console button or drift alert via the backend).
+  pipeline-runner:
+    image: footballiq-ml:${IMAGE_TAG:-latest}
+    command: ["uvicorn", "pipelines.runner.app:create_app", "--factory",
+              "--host", "0.0.0.0", "--port", "8100"]
+    user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
+    working_dir: /app
+    environment:
+      <<: *ml-environment
+      RUNNER_COOLDOWN_SECONDS: ${RUNNER_COOLDOWN_SECONDS:-1800}
+      RUNNER_LOG_DIR: /app/logs/runner
+    volumes:
+      - ./:/app
+      - ${FIQ_STORE:?Set FIQ_STORE in .env}/dvc-remote:/dvc-remote
+    shm_size: "2gb"
+    expose:
+      - "8100"   # trigger API + Prometheus metrics (internal only)
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8100/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      pushgateway:
+        condition: service_started
+    restart: unless-stopped
+
   pushgateway:
     image: prom/pushgateway:v1.9.0
     # Host port is configurable: Windows (Hyper-V) may reserve the 9080-9179 range.
     ports:
       - "${PUSHGATEWAY_HOST_PORT:-19091}:9091"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_HOST_PORT:-19090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "${ALERTMANAGER_HOST_PORT:-19093}:9093"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ALLOW_EMBEDDING: "true"          # dashboards embedded in the Pipeline Console
+      GF_AUTH_ANONYMOUS_ENABLED: "true"            # read-only viewing without a login
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/service_health.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_HOST_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - prometheus
     restart: unless-stopped
 
   # On-demand pipeline container (DVC, Ray, training, tests). Not started by `docker compose up`.
@@ -137,3 +231,10 @@ services:
         condition: service_healthy
       pushgateway:
         condition: service_started
+
+# Monitoring data stays per machine (not synced between operating systems); dashboards and rules
+# are provisioned from the repository.
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:

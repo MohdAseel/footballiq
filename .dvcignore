@@ -1,3 +1,9 @@
 # Add patterns of files dvc should ignore, which could improve
 # the performance. Learn more at
 # https://dvc.org/doc/user-guide/dvcignore
+
+# Python and tool caches inside source directories that are stage dependencies.
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

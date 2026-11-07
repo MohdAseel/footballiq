@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     drift_window: int = 200
     drift_min_samples: int = 30
     drift_threshold: float = 0.2
+    drift_eval_seconds: float = 15.0           # PSI recomputation interval for Prometheus
     log_level: str = "INFO"
 
 

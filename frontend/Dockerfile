@@ -22,4 +22,5 @@ EXPOSE 8501 9101
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=4)" || exit 1
 
-CMD ["streamlit", "run", "ui/Home.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# The launcher opens the metrics port (9101) before Streamlit serves the UI on 8501.
+CMD ["python", "-m", "ui.launch"]

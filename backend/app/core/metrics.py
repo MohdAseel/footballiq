@@ -34,6 +34,10 @@ DRIFT_MAX_PSI = Gauge("footballiq_drift_max_psi", "Largest PSI across features")
 DRIFT_WINDOW = Gauge("footballiq_drift_window_size", "Inputs in the drift window")
 ALERTS_RECEIVED = Counter("footballiq_alerts_received_total", "Alertmanager alerts received",
                           ["alertname", "status"])
+MODEL_TEST_METRIC = Gauge("footballiq_model_test_metric",
+                          "Offline test-set metrics of the served model version", ["metric"])
+RETRAIN_TRIGGERS = Counter("footballiq_retrain_triggers_total",
+                           "Pipeline run requests forwarded to the runner", ["source", "outcome"])
 
 
 async def metrics_middleware(

@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from app import __version__
 from app.api.deps import get_services
-from app.core.errors import NotFoundError
-from app.core.metrics import ALERTS_RECEIVED, KNOWN_PLAYER
+from app.core.errors import ApiError, NotFoundError
+from app.core.metrics import ALERTS_RECEIVED, KNOWN_PLAYER, RETRAIN_TRIGGERS
 from app.schemas import (
     FEATURE_BOUNDS,
     AlertAck,
@@ -33,6 +33,7 @@ from app.schemas import (
     RoleProfile,
     RollbackRequest,
     RollbackResponse,
+    RunnerStatus,
     SimilarPlayersResponse,
     StageSummary,
     TriggerRequest,
@@ -224,23 +225,46 @@ def pipeline_stages(services: Svc) -> list[dict]:
 @router.post("/pipeline/trigger", response_model=TriggerResponse, status_code=202,
              tags=["pipeline"])
 def pipeline_trigger(services: Svc, request: TriggerRequest) -> dict:
-    """Start a pipeline run (retraining) through the pipeline runner."""
-    return services.pipeline.trigger(request.reason)
+    """Start a pipeline run (or a forced retraining) through the pipeline runner."""
+    try:
+        result = services.pipeline.trigger(request.reason, retrain=request.retrain,
+                                           source="manual")
+    except ApiError:
+        RETRAIN_TRIGGERS.labels("manual", "error").inc()
+        raise
+    RETRAIN_TRIGGERS.labels("manual", "started" if result["accepted"] else "rejected").inc()
+    return result
+
+
+@router.get("/pipeline/runner", response_model=RunnerStatus, tags=["pipeline"])
+def pipeline_runner(services: Svc) -> dict:
+    """State of the pipeline runner: current run, recent runs and retraining cool-down."""
+    return services.pipeline.runner_status()
 
 
 @router.post("/alerts", response_model=AlertAck, tags=["monitoring"])
 def alerts(services: Svc, payload: AlertmanagerWebhook) -> dict:
-    """Alertmanager webhook. Firing alerts labelled ``action=retrain`` trigger a run."""
-    retrain = False
+    """Alertmanager webhook. Firing alerts labelled ``action=retrain`` start a retraining run.
+
+    Runner problems are reported in the acknowledgement instead of an error status, so
+    Alertmanager does not resend the notification in a tight loop.
+    """
+    names = []
     for alert in payload.alerts:
-        ALERTS_RECEIVED.labels(alert.labels.get("alertname", "unknown"), alert.status).inc()
+        name = alert.labels.get("alertname", "unknown")
+        ALERTS_RECEIVED.labels(name, alert.status).inc()
         if alert.status == "firing" and alert.labels.get("action") == "retrain":
-            retrain = True
-    message = "Alerts recorded."
-    if retrain:
-        result = services.pipeline.trigger("drift alert")
-        message = result["message"]
-        retrain = result["accepted"]
+            names.append(name)
+    message, retrain = "Alerts recorded.", False
+    if names:
+        reason = "alert: " + ", ".join(sorted(set(names)))
+        try:
+            result = services.pipeline.trigger(reason, retrain=True, source="alert")
+            message, retrain = result["message"], result["accepted"]
+            RETRAIN_TRIGGERS.labels("alert", "started" if retrain else "rejected").inc()
+        except ApiError as exc:
+            RETRAIN_TRIGGERS.labels("alert", "error").inc()
+            message = exc.message
     return {"received": len(payload.alerts), "retrain_triggered": retrain, "message": message}
 
 

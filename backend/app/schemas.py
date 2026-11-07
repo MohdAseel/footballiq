@@ -289,6 +289,8 @@ class TriggerRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field("manual", min_length=1, max_length=200)
+    retrain: bool = Field(False, description="Force training, evaluation and registration on "
+                                             "the current data even if nothing changed")
 
 
 class TriggerResponse(BaseModel):
@@ -297,6 +299,31 @@ class TriggerResponse(BaseModel):
     accepted: bool
     message: str
     pipeline_run_id: str | None = None
+
+
+class RunnerRun(BaseModel):
+    """One pipeline execution started by the pipeline runner."""
+
+    pipeline_run_id: str
+    reason: str
+    source: str
+    retrain: bool
+    status: str
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    duration_s: float | None = None
+    exit_code: int | None = None
+
+
+class RunnerStatus(BaseModel):
+    """State of the pipeline runner (automatic and manual pipeline runs)."""
+
+    available: bool
+    message: str | None = None
+    running: bool = False
+    cooldown_remaining_s: float = 0.0
+    current: RunnerRun | None = None
+    history: list[RunnerRun] = Field(default_factory=list)
 
 
 class AlertmanagerAlert(BaseModel):

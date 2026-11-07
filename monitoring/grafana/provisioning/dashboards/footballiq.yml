@@ -1,0 +1,12 @@
+# Dashboards are loaded from JSON files committed in monitoring/grafana/dashboards.
+# Regenerate them with: python -m pipelines.tools.grafana_dashboards
+apiVersion: 1
+providers:
+  - name: footballiq
+    folder: FootballIQ
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

@@ -75,6 +75,17 @@ ROUTES = {
     "/api/v1/monitoring/drift": {"window_size": 3, "min_samples": 30, "threshold": 0.2,
                                  "ready": False, "max_psi": None, "drifted_features": [],
                                  "psi": {}},
+    "/api/v1/pipeline/runner": {"available": True, "message": None, "running": True,
+                                "cooldown_remaining_s": 0.0,
+                                "current": {"pipeline_run_id": "api-1", "reason": "manual",
+                                            "source": "manual", "retrain": True,
+                                            "status": "running", "started_at": None},
+                                "history": [{"pipeline_run_id": "alert-1",
+                                             "reason": "alert: FeatureDriftHigh",
+                                             "source": "alert", "retrain": True,
+                                             "status": "success", "started_at": None,
+                                             "finished_at": None, "duration_s": 120.0,
+                                             "exit_code": 0}]},
 }
 
 

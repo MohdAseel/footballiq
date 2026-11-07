@@ -1,0 +1,98 @@
+# Alert rules. Alertmanager forwards every alert to the backend webhook (/api/v1/alerts);
+# alerts labelled action=retrain start an automatic retraining run.
+groups:
+  - name: service-health
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: "Prometheus could not scrape {{ $labels.instance }} for 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(footballiq_http_requests_total{job="backend", status=~"5.."}[5m]))
+            / sum(rate(footballiq_http_requests_total{job="backend"}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend 5xx error rate above 5%"
+          description: "{{ $value | humanizePercentage }} of backend requests fail."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(footballiq_http_request_duration_seconds_bucket{
+              job="backend", route=~".*predict"}[5m]))) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prediction p95 latency above 300 ms"
+          description: "p95 latency of prediction endpoints is {{ $value | humanizeDuration }}."
+
+  - name: model
+    rules:
+      - alert: ModelServerUnhealthy
+        expr: footballiq_model_server_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MLflow scoring server does not answer /ping"
+          description: "The model server has been unhealthy for 2 minutes."
+
+      - alert: ModelNotLoaded
+        expr: footballiq_bundle_loaded == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend has no model bundle loaded"
+          description: "Predictions return 503 until a champion model is available."
+
+      - alert: FeatureDriftHigh
+        expr: max(footballiq_drift_max_psi) > 0.2
+        for: 1m
+        labels:
+          severity: warning
+          action: retrain
+        annotations:
+          summary: "Input drift detected (PSI above 0.2)"
+          description: "Largest feature PSI is {{ $value | printf \"%.3f\" }}; retraining is triggered."
+
+      - alert: LowLiveAccuracy
+        expr: |
+          (sum(increase(footballiq_known_player_predictions_total{correct="true"}[30m]))
+            / sum(increase(footballiq_known_player_predictions_total[30m])) < 0.6)
+          and sum(increase(footballiq_known_player_predictions_total[30m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Live accuracy on known players below 60%"
+          description: "Predictions for players with a known role are right {{ $value | humanizePercentage }} of the time."
+
+  - name: pipeline
+    rules:
+      - alert: PipelineStageFailed
+        expr: footballiq_pipeline_stage_success == 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline stage {{ $labels.stage }} failed"
+          description: "The last run of stage {{ $labels.stage }} failed; see the Pipeline Console."
+
+      - alert: PipelineRunFailed
+        expr: footballiq_runner_last_success == 0 and footballiq_runner_last_finished_timestamp_seconds > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Last pipeline run started by the runner failed"
+          description: "See logs/runner/ and the Pipeline Console for the failing stage."

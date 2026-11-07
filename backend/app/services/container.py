@@ -11,7 +11,16 @@ import pandas as pd
 
 from app.core.config import Settings
 from app.core.errors import ModelUnavailableError
-from app.core.metrics import BUNDLE_LOADED, CONFIDENCE, MODEL_INFO, PREDICTIONS
+from app.core.metrics import (
+    BUNDLE_LOADED,
+    CONFIDENCE,
+    DRIFT_MAX_PSI,
+    DRIFT_WINDOW,
+    FEATURE_PSI,
+    MODEL_INFO,
+    MODEL_TEST_METRIC,
+    PREDICTIONS,
+)
 from app.services.bundle import (
     BundleIntegrityError,
     ServingBundle,
@@ -75,7 +84,7 @@ class Services:
             local = download_bundle(self.settings.mlflow_tracking_uri, run_id,
                                     Path(self.settings.bundle_cache_dir))
             self._install(load_bundle_dir(local, source=f"mlflow:{run_id}", version=version,
-                                          run_id=run_id))
+                                          run_id=run_id), tags=dict(champion.tags or {}))
             self.last_refresh_error = None
         except (BundleIntegrityError, OSError, ValueError, KeyError) as exc:
             self.last_refresh_error = f"{type(exc).__name__}: {exc}"
@@ -84,8 +93,12 @@ class Services:
             self.last_refresh_error = f"{type(exc).__name__}: {exc}"
             logger.warning("Serving bundle refresh failed: %s", self.last_refresh_error)
 
-    def _install(self, bundle: ServingBundle) -> None:
-        """Swap in a new bundle with its player store and drift monitor."""
+    def _install(self, bundle: ServingBundle, tags: dict[str, str] | None = None) -> None:
+        """Swap in a new bundle with its player store and a fresh drift monitor.
+
+        Drift gauges are reset: the new model starts with an empty input window, so an alert
+        raised for the old model does not keep firing (and re-triggering retraining).
+        """
         store = PlayerStore(bundle)
         drift = DriftMonitor(bundle.drift_reference, self.settings.drift_window,
                              self.settings.drift_min_samples, self.settings.drift_threshold)
@@ -95,6 +108,21 @@ class Services:
         MODEL_INFO.clear()
         MODEL_INFO.labels(bundle.version or "unknown",
                           str(bundle.meta.get("model_family", "unknown"))).set(1)
+        FEATURE_PSI.clear()
+        DRIFT_MAX_PSI.set(0)
+        DRIFT_WINDOW.set(0)
+        MODEL_TEST_METRIC.clear()
+        for key, value in (tags or {}).items():
+            if key.startswith("test_"):
+                try:
+                    MODEL_TEST_METRIC.labels(key.removeprefix("test_")).set(float(value))
+                except ValueError:
+                    logger.debug("Ignoring non-numeric model tag %s=%s", key, value)
+
+    def evaluate_drift(self) -> None:
+        """Recompute PSI so the Prometheus drift gauges stay current without UI traffic."""
+        if self._drift is not None:
+            self._drift.report()
 
     @property
     def bundle(self) -> ServingBundle:

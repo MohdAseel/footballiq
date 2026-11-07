@@ -1,0 +1,21 @@
+# Alertmanager: group alerts by name and deliver them to the backend webhook, which records
+# them (Prometheus counter) and starts retraining for alerts labelled action=retrain.
+route:
+  receiver: backend
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+
+receivers:
+  - name: backend
+    webhook_configs:
+      - url: http://backend:8000/api/v1/alerts
+        send_resolved: true
+        max_alerts: 20
+
+# A service that is down makes its other alerts meaningless.
+inhibit_rules:
+  - source_matchers: [alertname="TargetDown"]
+    target_matchers: [severity="warning"]
+    equal: [job]

@@ -32,7 +32,8 @@ and where he usually is — and tells you which **tactical role** those statisti
 4. **Similar Players:** players with the closest statistical profile; compare two players.
 5. **Role Explorer:** the typical numbers of each role and what makes it different.
 6. **Pipeline Console:** for administrators — data pipeline status, errors, model versions,
-   rollback, retraining and links to MLflow and Grafana.
+   rollback, input drift, retraining (automatic after drift alerts, or started by hand) and
+   live Grafana dashboards (tab *Live dashboards*), plus links to MLflow and Grafana.
 
 ### Reading the results
 - **Confidence** is the model's probability for the top role. Below 50% means the player is

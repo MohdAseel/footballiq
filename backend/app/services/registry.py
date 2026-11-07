@@ -43,11 +43,18 @@ class RegistryService:
         """All versions of the registered model, newest first."""
         try:
             found = self.client.search_model_versions(f"name='{self.model_name}'")
+            # search_model_versions does not fill in aliases; the registered model has them.
+            alias_map = dict(getattr(self.client.get_registered_model(self.model_name),
+                                     "aliases", None) or {})
         except MlflowException as exc:
             raise UpstreamError(f"Model registry unavailable: {exc}") from exc
+        by_version: dict[str, list[str]] = {}
+        for alias, version in alias_map.items():
+            by_version.setdefault(str(version), []).append(alias)
         result = [{
             "version": str(v.version),
-            "aliases": list(getattr(v, "aliases", []) or []),
+            "aliases": sorted(set(getattr(v, "aliases", None) or [])
+                              | set(by_version.get(str(v.version), []))),
             "status": str(v.status),
             "created_at": _ts(v.creation_timestamp),
             "run_id": v.run_id,

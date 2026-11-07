@@ -124,9 +124,14 @@ class ApiClient:
         """Per-stage summary."""
         return self._call("pipeline_stages", "GET", "pipeline/stages")
 
-    def trigger_pipeline(self, reason: str) -> dict[str, Any]:
-        """Start a pipeline run."""
-        return self._call("trigger", "POST", "pipeline/trigger", json={"reason": reason})
+    def trigger_pipeline(self, reason: str, retrain: bool = False) -> dict[str, Any]:
+        """Start a pipeline run; ``retrain`` forces training on the current data."""
+        return self._call("trigger", "POST", "pipeline/trigger",
+                          json={"reason": reason, "retrain": retrain})
+
+    def runner_status(self) -> dict[str, Any]:
+        """State of the pipeline runner (current and recent runs)."""
+        return self._call("runner_status", "GET", "pipeline/runner")
 
     def drift(self) -> dict[str, Any]:
         """Input drift report."""

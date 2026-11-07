@@ -1,5 +1,6 @@
 """Pipeline Console: DAG status, run history (successes, failures, errors), throughput,
-model versions with rollback, retraining trigger, drift and links to MLflow / Grafana."""
+model versions with rollback, drift, pipeline runner and retraining, embedded Grafana dashboards
+and links to MLflow / Grafana."""
 
 from __future__ import annotations
 
@@ -15,6 +16,11 @@ THROUGHPUT_KEYS = {
                    "speedup_vs_sequential"],
     "fetch": ["files_per_s", "mb_per_s"],
 }
+# Grafana dashboards provisioned from monitoring/grafana/dashboards (uid -> title).
+DASHBOARDS = {"Service health": "fiq-service-health", "Model and drift": "fiq-model-drift",
+              "Pipeline": "fiq-pipeline"}
+TIME_RANGES = {"Last 15 min": "now-15m", "Last hour": "now-1h", "Last 6 hours": "now-6h",
+               "Last day": "now-24h"}
 
 
 def overview_tab(client: ApiClient) -> None:
@@ -111,9 +117,43 @@ def models_tab(client: ApiClient) -> None:
             st.success(result["message"])
 
 
-def monitoring_tab(client: ApiClient) -> None:
-    """Drift report, retraining trigger and links to the tool UIs."""
+def runner_section(client: ApiClient) -> None:
+    """Pipeline runner state: run in progress, cool-down and recent automatic/manual runs."""
+    status = call(client.runner_status)
+    if not status:
+        return
+    if not status["available"]:
+        st.info(status.get("message") or "The pipeline runner is not available.")
+        return
+    current = status.get("current")
+    if current:
+        kind = "Retraining" if current["retrain"] else "Pipeline run"
+        st.warning(f"{kind} **{current['pipeline_run_id']}** is in progress "
+                   f"(reason: {current['reason']}). Stage results appear under "
+                   "'Runs & errors' as they finish.", icon="⏳")
+    else:
+        st.success("No pipeline run is in progress.", icon="✅")
+    if status.get("cooldown_remaining_s", 0) > 0:
+        st.caption(f"Automatic retraining is paused for another "
+                   f"{status['cooldown_remaining_s'] / 60:.0f} min after the last run.")
+    history = status.get("history") or []
+    if history:
+        table = pd.DataFrame(history)
+        st.dataframe(
+            table[["started_at", "pipeline_run_id", "source", "retrain", "reason", "status",
+                   "duration_s"]],
+            hide_index=True, width="stretch",
+            column_config={"started_at": st.column_config.DatetimeColumn("Started"),
+                           "pipeline_run_id": "Run", "source": "Triggered by",
+                           "retrain": st.column_config.CheckboxColumn("Forced retrain"),
+                           "duration_s": st.column_config.NumberColumn("Duration (s)",
+                                                                       format="%.0f")})
+
+
+def drift_tab(client: ApiClient) -> None:
+    """Drift report, runner state, retraining trigger and links to the tool UIs."""
     config = load_config()
+    st.subheader("Input drift")
     drift = call(client.drift)
     if drift:
         if not drift["ready"]:
@@ -126,21 +166,44 @@ def monitoring_tab(client: ApiClient) -> None:
             cols[2].metric("Drifted statistics", len(drift["drifted_features"]))
             psi = pd.Series(drift["psi"]).sort_values(ascending=False).head(12)
             st.bar_chart(psi, horizontal=True, x_label="PSI")
-    st.subheader("Retraining")
-    reason = st.text_input("Reason", value="manual retraining", max_chars=200)
-    if st.button("Start pipeline run"):
-        result = call(client.trigger_pipeline, reason.strip() or "manual retraining")
+        st.caption("When the largest PSI stays above the threshold, Prometheus raises "
+                   "FeatureDriftHigh and retraining starts automatically.")
+    st.subheader("Pipeline runner")
+    runner_section(client)
+    st.subheader("Start a run")
+    reason = st.text_input("Reason", value="manual run", max_chars=200)
+    retrain = st.checkbox("Retrain on the current data even if nothing changed",
+                          help="Without this option only stages whose code, data or settings "
+                               "changed are run again.")
+    if st.button("Start pipeline run", type="primary"):
+        result = call(client.trigger_pipeline, reason.strip() or "manual run", retrain)
         if result:
             (st.success if result["accepted"] else st.warning)(result["message"])
     st.subheader("Tools")
-    st.link_button("Open MLflow (experiments and model registry)", config.mlflow_url)
-    st.link_button("Open Grafana (live monitoring dashboards)", config.grafana_url)
+    cols = st.columns(2)
+    cols[0].link_button("Open MLflow (experiments and model registry)", config.mlflow_url)
+    cols[1].link_button("Open Grafana (live monitoring dashboards)", config.grafana_url)
+
+
+def dashboards_tab() -> None:
+    """Grafana dashboards embedded in the console (near real time)."""
+    config = load_config()
+    choice = st.segmented_control("Dashboard", list(DASHBOARDS), default="Service health")
+    window = st.segmented_control("Time range", list(TIME_RANGES), default="Last hour")
+    uid = DASHBOARDS[choice or "Service health"]
+    url = (f"{config.grafana_url}/d/{uid}/?orgId=1&kiosk&refresh=10s&theme=light"
+           f"&from={TIME_RANGES[window or 'Last hour']}&to=now")
+    st.iframe(url, height=980)
+    st.caption("Refreshes every 10 seconds. If the panels stay empty, check that Grafana and "
+               "Prometheus are running (`docker compose ps`).")
+    st.link_button("Open this dashboard in Grafana", url.replace("&kiosk", ""))
 
 
 def main() -> None:
     """Render the console."""
     client = setup_page("Pipeline Console", "pipeline_console")
-    tabs = st.tabs(["Overview", "Runs & errors", "Models", "Monitoring"])
+    tabs = st.tabs(["Overview", "Runs & errors", "Models", "Drift & retraining",
+                    "Live dashboards"])
     with tabs[0]:
         overview_tab(client)
     with tabs[1]:
@@ -148,7 +211,9 @@ def main() -> None:
     with tabs[2]:
         models_tab(client)
     with tabs[3]:
-        monitoring_tab(client)
+        drift_tab(client)
+    with tabs[4]:
+        dashboards_tab()
     footer()
 
 

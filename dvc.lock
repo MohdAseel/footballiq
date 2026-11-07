@@ -5,8 +5,8 @@ stages:
     deps:
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/fetch.py
       hash: md5
@@ -38,7 +38,7 @@ stages:
       nfiles: 3040
     - path: reports/fetch.json
       hash: md5
-      md5: e2b1c4ffe5524b0c8c1e6ec2f504a6a8
+      md5: 232e768bdfc75ed875e2a111d7a9a309
       size: 403
   validate_raw:
     cmd: python -m pipelines.validate
@@ -50,8 +50,8 @@ stages:
       nfiles: 3040
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/validate.py
       hash: md5
@@ -80,8 +80,8 @@ stages:
       nfiles: 3040
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/event_stats.py
       hash: md5
@@ -112,8 +112,8 @@ stages:
       nfiles: 3
     - path: reports/preprocess.json
       hash: md5
-      md5: 5f249fb07a889a0cf525a72afa70cfc7
-      size: 481
+      md5: 0ed312719c58ba0a3f31f0c7213ec25a
+      size: 482
   features:
     cmd: python -m pipelines.features
     deps:
@@ -124,8 +124,8 @@ stages:
       nfiles: 3
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/feature_catalog.py
       hash: md5
@@ -198,8 +198,8 @@ stages:
       size: 574682
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/eda.py
       hash: md5
@@ -225,8 +225,8 @@ stages:
       size: 574682
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/split.py
       hash: md5
@@ -268,8 +268,8 @@ stages:
       size: 467428
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/feature_catalog.py
       hash: md5
@@ -326,18 +326,18 @@ stages:
     outs:
     - path: models/model
       hash: md5
-      md5: 603a357dc9e4fe40dccdf8437972d15b.dir
+      md5: adacef04bf8a430ac9ca23884500e797.dir
       size: 24021
       nfiles: 12
     - path: models/serving_bundle
       hash: md5
-      md5: 9cc48bb14bdf9eefde01840120f5e2df.dir
+      md5: 780c2c2cedcbd1100a065588cede5d81.dir
       size: 634487
       nfiles: 5
     - path: reports/train.json
       hash: md5
-      md5: 4b516d4be88596615afd9fa2f563747b
-      size: 772
+      md5: d706eb30775e119c3e30d7368f702a63
+      size: 771
     - path: reports/train_plots
       hash: md5
       md5: df4b571c03b2b6534c1e9c05e50c43a2.dir
@@ -352,13 +352,13 @@ stages:
       size: 142124
     - path: models/model
       hash: md5
-      md5: 603a357dc9e4fe40dccdf8437972d15b.dir
+      md5: adacef04bf8a430ac9ca23884500e797.dir
       size: 24021
       nfiles: 12
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/evaluate.py
       hash: md5
@@ -367,8 +367,8 @@ stages:
       isexec: true
     - path: reports/train.json
       hash: md5
-      md5: 4b516d4be88596615afd9fa2f563747b
-      size: 772
+      md5: d706eb30775e119c3e30d7368f702a63
+      size: 771
     params:
       params.yaml:
         evaluate:
@@ -391,22 +391,26 @@ stages:
     deps:
     - path: pipelines/common
       hash: md5
-      md5: 47c6f556b7f091a270b49c640ae91cfd.dir
-      size: 18278
+      md5: 233826141a15d9d498c2fbbeb55481bf.dir
+      size: 18299
       nfiles: 7
     - path: pipelines/register.py
       hash: md5
-      md5: 5fc3f07d782f3c7a759171b53faad4bd
-      size: 4552
+      md5: 9accf6889079acf3ce42eff44afc34ee
+      size: 5093
       isexec: true
     - path: reports/metrics.json
       hash: md5
       md5: d536e0bb3d94962a5148665b91e5acd9
       size: 342
+    - path: reports/tests/summary.json
+      hash: md5
+      md5: 685e3af4ee4d1ae71717df92cc46802c
+      size: 129
     - path: reports/train.json
       hash: md5
-      md5: 4b516d4be88596615afd9fa2f563747b
-      size: 772
+      md5: d706eb30775e119c3e30d7368f702a63
+      size: 771
     params:
       params.yaml:
         register:
@@ -417,5 +421,57 @@ stages:
     outs:
     - path: reports/register.json
       hash: md5
-      md5: e4131df151759e866b3bb36e8583f823
-      size: 375
+      md5: 6c8cfc09702daeedfb2e00db780f2022
+      size: 398
+  lint_test:
+    cmd: python -m pipelines.lint_test
+    deps:
+    - path: backend/app
+      hash: md5
+      md5: 626bb3c4b6426bacadeed609aa17f9e5.dir
+      size: 70018
+      nfiles: 20
+    - path: backend/tests
+      hash: md5
+      md5: 412264a34c4bed29d174e13937844353.dir
+      size: 25614
+      nfiles: 4
+    - path: frontend/tests
+      hash: md5
+      md5: 8ac9fb2e205f63ec964af8b6a8490643.dir
+      size: 10881
+      nfiles: 3
+    - path: frontend/ui
+      hash: md5
+      md5: 945cd31abaad17e119b6befb73db0ff8.dir
+      size: 45907
+      nfiles: 12
+    - path: monitoring
+      hash: md5
+      md5: 0fb20120467034f9440ed24dabe1e5e4.dir
+      size: 89028
+      nfiles: 8
+    - path: pipelines
+      hash: md5
+      md5: ebf11395a2c952e05b9e162b0d1a69c7.dir
+      size: 212951
+      nfiles: 44
+    - path: pyproject.toml
+      hash: md5
+      md5: 6ea0fd9c01324dc3d1d093e24c729d8e
+      size: 1165
+      isexec: true
+    - path: tests
+      hash: md5
+      md5: e228f2ce950b564f04a46da24e16e4d3.dir
+      size: 11940
+      nfiles: 6
+    outs:
+    - path: reports/tests/junit.xml
+      hash: md5
+      md5: 0dcbbc376cd5af91f5dab761a1baf11b
+      size: 11560
+    - path: reports/tests/summary.json
+      hash: md5
+      md5: 685e3af4ee4d1ae71717df92cc46802c
+      size: 129

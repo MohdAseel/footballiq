@@ -24,12 +24,19 @@ logger = get_logger(__name__)
 
 
 def decide_promotion(new_score: float, acceptance_passed: bool, champion_score: float | None,
-                     min_improvement: float) -> tuple[bool, bool, str]:
+                     min_improvement: float,
+                     already_champion: bool = False) -> tuple[bool, bool, str]:
     """Decide whether to register and whether to promote a candidate model.
+
+    ``already_champion`` is True when the candidate training run is the one the champion was
+    registered from (e.g. ``register`` re-ran because only its inputs' metadata changed); the
+    same model is then not registered a second time.
 
     Returns:
         ``(register, promote, reason)``.
     """
+    if already_champion:
+        return False, False, "candidate run is already the champion"
     if not acceptance_passed:
         return False, False, "acceptance criteria not met"
     if champion_score is None:
@@ -62,9 +69,11 @@ def main() -> None:
         champion_score = None
         if champion is not None:
             champion_score = float(champion.tags.get("test_macro_f1", "nan"))
+        same_run = (champion is not None
+                    and champion.tags.get("train_run_id") == train_report["run_id"])
         register, promote, reason = decide_promotion(
             metrics["macro_f1"], bool(metrics["acceptance_passed"]), champion_score,
-            float(cfg["min_improvement"]))
+            float(cfg["min_improvement"]), already_champion=same_run)
 
         report: dict[str, Any] = {
             "decided_at": datetime.now(UTC).isoformat(),

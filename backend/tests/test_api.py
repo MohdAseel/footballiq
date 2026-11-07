@@ -132,8 +132,22 @@ def test_alert_webhook_triggers_retraining(bundle_dir) -> None:
         body = client.post(f"{API}/alerts", json=payload).json()
         assert body == {"received": 2, "retrain_triggered": True,
                         "message": "Pipeline run started."}
-        assert pipeline.triggered == ["drift alert"]
+        assert pipeline.triggered == [("alert: FeatureDriftHigh", True, "alert")]
         assert client.post(f"{API}/pipeline/trigger", json={"reason": ""}).status_code == 422
+        manual = client.post(f"{API}/pipeline/trigger", json={"reason": "new data",
+                                                                "retrain": True})
+        assert manual.status_code == 202 and manual.json()["accepted"] is True
+        assert pipeline.triggered[-1] == ("new data", True, "manual")
+        status = client.get(f"{API}/pipeline/runner").json()
+        assert status["available"] is True and status["current"]["status"] == "running"
+
+
+def test_alert_webhook_survives_missing_runner(client: TestClient) -> None:
+    payload = {"status": "firing", "alerts": [
+        {"status": "firing", "labels": {"alertname": "FeatureDriftHigh", "action": "retrain"}}]}
+    body = client.post(f"{API}/alerts", json=payload).json()
+    assert body["retrain_triggered"] is False and "not enabled" in body["message"]
+    assert client.get(f"{API}/pipeline/runner").json()["available"] is False
 
 
 def test_drift_report_becomes_ready(client: TestClient, valid_stats: dict) -> None:

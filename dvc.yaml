@@ -132,10 +132,30 @@ stages:
       - pipelines/register.py
       - reports/metrics.json
       - reports/train.json
+      - reports/tests/summary.json   # quality gate: register runs only after lint_test passed
     params:
       - register
     outs:
       - reports/register.json:
+          cache: false
+
+  # CI quality gate: ruff + unit tests (services not required). A failure stops dvc repro
+  # before register, so untested code never deploys a model.
+  lint_test:
+    cmd: python -m pipelines.lint_test
+    deps:
+      - pyproject.toml
+      - pipelines
+      - backend/app
+      - backend/tests
+      - frontend/ui
+      - frontend/tests
+      - tests
+      - monitoring
+    outs:
+      - reports/tests/junit.xml
+    metrics:
+      - reports/tests/summary.json:
           cache: false
 
 plots:

@@ -20,11 +20,11 @@
   "cv_top2_accuracy": 0.97455,
   "cv_top2_accuracy_std": 0.0121,
   "experiment_id": "2",
-  "final_fit_seconds": 0.066,
-  "git_commit": "21e6969e6ca116d276a16f9d808ee7140ca68f00",
-  "git_dirty": false,
-  "model_uri": "models:/m-f394ceb43a0242938aa7865198c8ebd7",
+  "final_fit_seconds": 0.059,
+  "git_commit": "fde491c9c11b8333e8f9ebe4eca119abb2e27c57",
+  "git_dirty": true,
+  "model_uri": "models:/m-e5fc0879268b40adb13781372f2d7e54",
   "n_features": 32,
-  "run_id": "c741df660c584ad59aa4ba36b82e26e0",
+  "run_id": "b6cefaca403e4915af58abbdb95c979f",
   "train_rows": 1218
 }

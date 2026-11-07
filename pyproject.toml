@@ -26,11 +26,12 @@ line-length = 100
 target-version = ["py312"]
 
 [tool.pytest.ini_options]
-testpaths = ["pipelines/tests", "backend/tests", "frontend/tests"]
+testpaths = ["pipelines/tests", "backend/tests", "frontend/tests", "tests"]
 pythonpath = [".", "backend", "frontend"]
 addopts = "-ra --import-mode=importlib"
 markers = [
     "slow: tests that start Ray or train models",
-    "integration: tests that need running services",
+    "integration: tests that need running services (set STACK_TESTS=1)",
+    "e2e: end-to-end tests through the whole running stack",
 ]
 filterwarnings = ["ignore::DeprecationWarning"]

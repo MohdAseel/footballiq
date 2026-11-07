@@ -138,8 +138,14 @@ class PipelineService:
             "edges": [{"source": a, "target": b} for a, b in edges],
         }
 
-    def trigger(self, reason: str) -> dict[str, Any]:
+    def trigger(self, reason: str, retrain: bool = False,
+                source: str = "manual") -> dict[str, Any]:
         """Ask the pipeline runner to execute the DVC pipeline.
+
+        Args:
+            reason: free text stored with the run.
+            retrain: force train -> evaluate -> register even if no input changed.
+            source: ``manual`` (console) or ``alert`` (Alertmanager, subject to cool-down).
 
         Raises:
             ServiceUnavailableError: no runner configured or runner unreachable.
@@ -147,15 +153,38 @@ class PipelineService:
         if not self.runner_url:
             raise ServiceUnavailableError(
                 "Automatic pipeline runs are not enabled in this deployment.")
-        run_id = "api-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        prefix = "alert-" if source == "alert" else "api-"
+        run_id = prefix + datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         try:
             response = httpx.post(f"{self.runner_url}/trigger", timeout=self.timeout,
-                                  json={"reason": reason, "pipeline_run_id": run_id})
+                                  json={"reason": reason, "pipeline_run_id": run_id,
+                                        "retrain": retrain, "source": source})
         except httpx.HTTPError as exc:
             raise ServiceUnavailableError("The pipeline runner is not reachable.") from exc
         if response.status_code == 409:
             return {"accepted": False, "message": "A pipeline run is already in progress.",
                     "pipeline_run_id": None}
+        if response.status_code == 429:
+            minutes = int(response.headers.get("Retry-After", "0")) // 60
+            return {"accepted": False,
+                    "message": "Automatic retraining ran recently; the next automatic run is "
+                               f"allowed in about {minutes} min.",
+                    "pipeline_run_id": None}
         if response.status_code >= 400:
             raise UpstreamError(f"Pipeline runner error ({response.status_code}).")
-        return {"accepted": True, "message": "Pipeline run started.", "pipeline_run_id": run_id}
+        kind = "Retraining" if retrain else "Pipeline run"
+        return {"accepted": True, "message": f"{kind} started ({run_id}).",
+                "pipeline_run_id": run_id}
+
+    def runner_status(self) -> dict[str, Any]:
+        """State of the pipeline runner; never raises (the console shows the message)."""
+        if not self.runner_url:
+            return {"available": False,
+                    "message": "Automatic pipeline runs are not enabled in this deployment."}
+        try:
+            response = httpx.get(f"{self.runner_url}/status", timeout=self.timeout)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            logger.warning("Pipeline runner status unavailable: %s", exc)
+            return {"available": False, "message": "The pipeline runner is not reachable."}
+        return {"available": True, "message": None, **response.json()}

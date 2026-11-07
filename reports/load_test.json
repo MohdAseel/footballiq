@@ -1,0 +1,19 @@
+{
+  "api": "http://backend:8000/api/v1",
+  "concurrency": 8,
+  "duration_s": 9.11,
+  "error_rate": 0.0,
+  "errors": 0,
+  "finished_at": "2026-11-07T21:45:37.379289+00:00",
+  "max_ms": 272.1,
+  "mean_ms": 145.3,
+  "p50_ms": 147.6,
+  "p90_ms": 175.1,
+  "p95_ms": 185.5,
+  "p95_threshold_ms": 300.0,
+  "p99_ms": 237.5,
+  "passed": true,
+  "requests": 500,
+  "succeeded": 500,
+  "throughput_rps": 54.9
+}

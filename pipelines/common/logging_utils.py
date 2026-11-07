@@ -16,7 +16,7 @@ def get_logger(name: str) -> logging.Logger:
         level = os.environ.get("LOG_LEVEL", "INFO").upper()
         logging.basicConfig(level=level, format=_FORMAT)
         # Third-party libraries are noisy at INFO; keep their warnings only.
-        for noisy in ("urllib3", "matplotlib", "alembic", "git", "filelock"):
+        for noisy in ("urllib3", "matplotlib", "alembic", "git", "filelock", "httpx", "httpcore"):
             logging.getLogger(noisy).setLevel(logging.WARNING)
         _configured = True
     return logging.getLogger(name)

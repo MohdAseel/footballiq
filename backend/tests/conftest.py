@@ -127,11 +127,22 @@ class FakePipeline:
                           {"id": "train", "status": None}],
                 "edges": [{"source": "split", "target": "train"}]}
 
-    def trigger(self, reason: str) -> dict[str, Any]:
+    def trigger(self, reason: str, retrain: bool = False,
+                source: str = "manual") -> dict[str, Any]:
         if not self.runner:
             raise ServiceUnavailableError("Automatic pipeline runs are not enabled.")
-        self.triggered.append(reason)
+        self.triggered.append((reason, retrain, source))
         return {"accepted": True, "message": "Pipeline run started.", "pipeline_run_id": "x"}
+
+    def runner_status(self) -> dict[str, Any]:
+        if not self.runner:
+            return {"available": False, "message": "Automatic pipeline runs are not enabled."}
+        return {"available": True, "message": None, "running": True,
+                "cooldown_remaining_s": 0.0,
+                "current": {"pipeline_run_id": "x", "reason": "manual", "source": "manual",
+                            "retrain": False, "status": "running",
+                            "started_at": "2026-01-01T00:00:00+00:00"},
+                "history": []}
 
 
 def make_services(bundle_dir: Path, **kwargs: Any) -> Services:

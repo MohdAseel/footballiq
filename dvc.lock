@@ -21,25 +21,158 @@ stages:
           competitions:
           - competition_name: Premier League
             season_name: 2015/2016
+            domain: club_full
           - competition_name: La Liga
             season_name: 2015/2016
+            domain: club_full
           - competition_name: Serie A
             season_name: 2015/2016
+            domain: club_full
           - competition_name: Ligue 1
             season_name: 2015/2016
+            domain: club_full
+          - competition_name: Indian Super league
+            season_name: 2021/2022
+            domain: club_full
+          - competition_name: Major League Soccer
+            season_name: '2023'
+            domain: club_full
+          - competition_name: Premier League
+            season_name: 2003/2004
+            domain: club_team
+          - competition_name: 1. Bundesliga
+            season_name: 2015/2016
+            domain: club_team
+          - competition_name: 1. Bundesliga
+            season_name: 2023/2024
+            domain: club_team
+          - competition_name: Ligue 1
+            season_name: 2021/2022
+            domain: club_team
+          - competition_name: Ligue 1
+            season_name: 2022/2023
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2004/2005
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2005/2006
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2006/2007
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2007/2008
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2008/2009
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2009/2010
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2010/2011
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2011/2012
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2012/2013
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2013/2014
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2014/2015
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2016/2017
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2017/2018
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2018/2019
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2019/2020
+            domain: club_team
+          - competition_name: La Liga
+            season_name: 2020/2021
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2003/2004
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2004/2005
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2006/2007
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2008/2009
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2009/2010
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2010/2011
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2011/2012
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2012/2013
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2013/2014
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2014/2015
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2015/2016
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2016/2017
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2017/2018
+            domain: club_team
+          - competition_name: Champions League
+            season_name: 2018/2019
+            domain: club_team
+          - competition_name: FIFA World Cup
+            season_name: '2018'
+            domain: tournament
+          - competition_name: FIFA World Cup
+            season_name: '2022'
+            domain: tournament
+          - competition_name: UEFA Euro
+            season_name: '2020'
+            domain: tournament
+          - competition_name: UEFA Euro
+            season_name: '2024'
+            domain: tournament
+          - competition_name: Copa America
+            season_name: '2024'
+            domain: tournament
+          - competition_name: African Cup of Nations
+            season_name: '2023'
+            domain: tournament
           download_workers: 8
           request_timeout_s: 60
           retries: 4
     outs:
     - path: data/raw
       hash: md5
-      md5: 1b3d9900ef74e056f8b1ace7afe8e323.dir
-      size: 443057519
-      nfiles: 3040
+      md5: d19f7a92c71f0b4c89c8bce94e01e09b.dir
+      size: 770977012
+      nfiles: 5281
     - path: reports/fetch.json
       hash: md5
-      md5: 232e768bdfc75ed875e2a111d7a9a309
-      size: 403
+      md5: 2a74e1a06ab65f5753108520c592383f
+      size: 1661
   validate_raw:
     cmd: python -m pipelines.validate
     deps:

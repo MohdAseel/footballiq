@@ -1,20 +1,32 @@
 {
-  "events": 5321459,
+  "events": 9294738,
   "failures": [],
-  "files": 3034,
-  "input_mb": 442.56,
-  "matches": 1517,
+  "files": 5232,
+  "input_mb": 770.08,
+  "matches": 2616,
   "matches_failed": 0,
-  "player_match_rows": 42096,
-  "position_rows": 56508,
-  "ray_events_per_s": 381918.0,
-  "ray_files_per_s": 217.75,
-  "ray_matches_per_s": 108.87,
-  "ray_mb_per_s": 31.76,
-  "ray_seconds": 13.93,
-  "ray_workers": 8,
-  "sequential_matches_per_s": 19.73,
-  "sequential_sample_events": 87910,
+  "player_match_rows": 74072,
+  "position_rows": 98516,
+  "ray_events_per_s": 341818.9,
+  "ray_files_per_s": 192.41,
+  "ray_matches_per_s": 96.2,
+  "ray_mb_per_s": 28.32,
+  "ray_seconds": 27.19,
+  "ray_workers": 4,
+  "scaling_matches_per_s": {
+    "1": 26.739,
+    "2": 48.742,
+    "4": 82.817
+  },
+  "scaling_sample_matches": 48,
+  "scaling_speedup": {
+    "1": 1.0,
+    "2": 1.82,
+    "4": 3.1
+  },
+  "sequential_matches_per_s": 31.8,
+  "sequential_sample_events": 84377,
   "sequential_sample_matches": 24,
-  "speedup_vs_sequential": 5.52
+  "speedup_vs_sequential": 3.03,
+  "xt_max": 0.19943
 }

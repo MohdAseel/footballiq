@@ -1,25 +1,66 @@
 {
-  "after_exclude_roles": 1548,
-  "after_min_minutes": 1670,
-  "after_min_role_share": 1523,
+  "after_exclude_roles": 3109,
+  "after_min_minutes": 3409,
+  "after_min_role_share": 3075,
   "class_counts": {
-    "AM": 52,
-    "CB": 299,
-    "CF": 210,
-    "CM": 122,
-    "DM": 227,
-    "FB": 315,
-    "W": 298
+    "AM": 117,
+    "CB": 701,
+    "CF": 369,
+    "CM": 284,
+    "DM": 434,
+    "FB": 638,
+    "W": 532
   },
   "competition_counts": {
-    "La Liga": 390,
-    "Ligue 1": 394,
-    "Premier League": 355,
-    "Serie A": 384
+    "1. Bundesliga": 37,
+    "African Cup of Nations": 156,
+    "Copa America": 96,
+    "FIFA World Cup": 411,
+    "Indian Super league": 179,
+    "La Liga": 667,
+    "Ligue 1": 429,
+    "Major League Soccer": 4,
+    "Premier League": 371,
+    "Serie A": 384,
+    "UEFA Euro": 341
   },
-  "n_features": 32,
-  "player_seasons_total": 2214,
+  "domain_class_counts": {
+    "club_full": {
+      "AM": 62,
+      "CB": 336,
+      "CF": 235,
+      "CM": 130,
+      "DM": 261,
+      "FB": 352,
+      "W": 330
+    },
+    "club_team": {
+      "AM": 6,
+      "CB": 78,
+      "CF": 37,
+      "CM": 62,
+      "DM": 39,
+      "FB": 76,
+      "W": 67
+    },
+    "tournament": {
+      "AM": 49,
+      "CB": 287,
+      "CF": 97,
+      "CM": 92,
+      "DM": 134,
+      "FB": 210,
+      "W": 135
+    }
+  },
+  "domain_counts": {
+    "club_full": 1706,
+    "club_team": 365,
+    "tournament": 1004
+  },
+  "n_features": 46,
+  "player_seasons_total": 13285,
   "quality_passed": 1,
   "quality_problems": [],
-  "rows": 1523
+  "rows": 3075
 }

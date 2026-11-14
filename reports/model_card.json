@@ -1,0 +1,100 @@
+{
+  "biases": [
+    "Single-club sources (Barcelona in La Liga 2004-2021, Leverkusen, PSG, Champions League finals) over-represent the style of that club.",
+    "Tournament samples are short (at most 7 matches per team), so their statistics vary more.",
+    "Event data comes from one provider (StatsBomb); definitions such as pressures or carries follow its conventions."
+  ],
+  "created_at": "2026-11-14T15:14:41.828181+00:00",
+  "data": {
+    "class_counts": {
+      "AM": 117,
+      "CB": 701,
+      "CF": 369,
+      "CM": 284,
+      "DM": 434,
+      "FB": 638,
+      "W": 532
+    },
+    "domain_counts": {
+      "club_full": 1706,
+      "club_team": 365,
+      "tournament": 1004
+    },
+    "player_seasons": 3075,
+    "source": "StatsBomb Open Data (men's competitions since 2003)",
+    "test_rows": 615,
+    "train_rows": 2460
+  },
+  "intended_use": "Describe a player's on-pitch role from event statistics for scouting and analysis. Not a substitute for watching the player.",
+  "limitations": [
+    "Men's football only; women's competitions are not part of the training data.",
+    "Roles come from the position a player was listed in for most minutes, so tactical nuance inside a role (for example a ball-playing centre-back) is not a separate class.",
+    "Attacking midfielders are the smallest class, so their predictions are the least reliable.",
+    "Per-90 statistics from fewer than about 450 minutes (270 in tournaments) are excluded because they are too noisy."
+  ],
+  "metrics": {
+    "cv_macro_f1": 0.8041,
+    "explanation_latency_ms": 0.83,
+    "per_domain": {
+      "club_full": {
+        "accuracy": 0.88081,
+        "macro_f1": 0.82242,
+        "rows": 344,
+        "top2_accuracy": 0.97674
+      },
+      "club_team": {
+        "accuracy": 0.87143,
+        "macro_f1": 0.74249,
+        "rows": 70,
+        "top2_accuracy": 0.97143
+      },
+      "tournament": {
+        "accuracy": 0.85075,
+        "macro_f1": 0.76496,
+        "rows": 201,
+        "top2_accuracy": 0.9403
+      }
+    },
+    "per_role_f1": {
+      "AM": 0.46875,
+      "CB": 0.97183,
+      "CF": 0.86093,
+      "CM": 0.66055,
+      "DM": 0.88235,
+      "FB": 0.96386,
+      "W": 0.84729
+    },
+    "test_accuracy": 0.86992,
+    "test_macro_f1": 0.80794,
+    "test_top2_accuracy": 0.96423
+  },
+  "model": {
+    "calibrated": false,
+    "family": "logreg",
+    "feature_groups": [
+      "attacking",
+      "passing",
+      "possession",
+      "defending",
+      "spatial",
+      "progression",
+      "threat",
+      "network",
+      "zones",
+      "pressing",
+      "chance"
+    ],
+    "features": 46,
+    "git_commit": "6bff3ee669a14ea69c975d523ec65982f59fedb9",
+    "hyperparameters": {
+      "C": 0.1
+    },
+    "train_run_id": "23afedbb5f5c4fa6b9a187365acd572e"
+  },
+  "registry": {
+    "promoted": true,
+    "reason": "macro-F1 0.8079 >= champion 0.7970",
+    "registered": true,
+    "version": "4"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "club_full": {
+    "accuracy": 0.88081,
+    "macro_f1": 0.82242,
+    "rows": 344,
+    "top2_accuracy": 0.97674
+  },
+  "club_team": {
+    "accuracy": 0.87143,
+    "macro_f1": 0.74249,
+    "rows": 70,
+    "top2_accuracy": 0.97143
+  },
+  "tournament": {
+    "accuracy": 0.85075,
+    "macro_f1": 0.76496,
+    "rows": 201,
+    "top2_accuracy": 0.9403
+  }
+}

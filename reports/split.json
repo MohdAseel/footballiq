@@ -1,26 +1,26 @@
 {
   "player_overlap": 0,
   "test_class_counts": {
-    "AM": 11,
-    "CB": 59,
-    "CF": 42,
-    "CM": 25,
-    "DM": 45,
-    "FB": 63,
-    "W": 60
+    "AM": 24,
+    "CB": 140,
+    "CF": 74,
+    "CM": 57,
+    "DM": 86,
+    "FB": 128,
+    "W": 106
   },
-  "test_fraction": 0.2003,
-  "test_players": 302,
-  "test_rows": 305,
+  "test_fraction": 0.2,
+  "test_players": 469,
+  "test_rows": 615,
   "train_class_counts": {
-    "AM": 41,
-    "CB": 240,
-    "CF": 168,
-    "CM": 97,
-    "DM": 182,
-    "FB": 252,
-    "W": 238
+    "AM": 93,
+    "CB": 561,
+    "CF": 295,
+    "CM": 227,
+    "DM": 348,
+    "FB": 510,
+    "W": 426
   },
-  "train_players": 1209,
-  "train_rows": 1218
+  "train_players": 1887,
+  "train_rows": 2460
 }

@@ -48,16 +48,16 @@
     "Copa America 2024",
     "African Cup of Nations 2023"
   ],
-  "duration_s": 231.55,
+  "duration_s": 19.73,
   "failures": [],
-  "files_downloaded": 899,
+  "files_downloaded": 0,
   "files_failed": 0,
-  "files_per_s": 3.882,
+  "files_per_s": 0.0,
   "files_pruned": 0,
-  "files_skipped": 4333,
+  "files_skipped": 5232,
   "files_total": 5232,
   "matches": 2616,
-  "mb_per_s": 5.879,
-  "source_mb_downloaded": 1361.3,
+  "mb_per_s": 0.0,
+  "source_mb_downloaded": 0.0,
   "stored_mb": 770.08
 }

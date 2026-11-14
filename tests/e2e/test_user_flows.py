@@ -19,7 +19,8 @@ def test_ui_is_up(stack: Stack, http: httpx.Client) -> None:
 def test_existing_player_flow(stack: Stack, http: httpx.Client, player_key: str) -> None:
     """Profile -> prediction with explanation -> similar players -> typical role sheet."""
     profile = http.get(f"{stack.api}/players/{player_key}").json()
-    assert len(profile["features"]) == 32
+    features = http.get(f"{stack.api}/features").json()
+    assert len(profile["features"]) == len(features) > 0
     prediction = http.get(f"{stack.api}/players/{player_key}/predict").json()
     assert prediction["actual_role"] == profile["player"]["role"]
     assert 0 < prediction["confidence"] <= 1 and prediction["explanation"]
@@ -69,3 +70,18 @@ def test_prediction_latency_meets_acceptance(stack: Stack) -> None:
         api.close()
     assert summary["errors"] == 0, summary
     assert summary["p95_ms"] < 1000, summary
+
+
+def test_day6_views(stack: Stack, http: httpx.Client, player_key: str) -> None:
+    """Heat map, timeline, comparison, filters and out-of-position insights on live data."""
+    heatmap = http.get(f"{stack.api}/players/{player_key}/heatmap").json()
+    assert abs(sum(sum(row) for row in heatmap["shares"]) - 1) < 1e-3
+    timeline = http.get(f"{stack.api}/players/{player_key}/timeline").json()
+    assert timeline["seasons"] and timeline["seasons"][0]["probabilities"]
+    other = http.get(f"{stack.api}/players/{player_key}/similar", params={"k": 1}).json()
+    compare = http.get(f"{stack.api}/compare",
+                       params={"a": player_key, "b": other["results"][0]["player_key"]})
+    assert compare.status_code == 200 and compare.json()["differences"]
+    assert http.get(f"{stack.api}/filters").json()["domains"]
+    insights = http.get(f"{stack.api}/insights/misfits", params={"min_confidence": 0.5}).json()
+    assert insights["count"] == len(insights["results"])

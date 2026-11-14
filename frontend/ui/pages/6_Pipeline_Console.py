@@ -161,7 +161,7 @@ def runner_section(client: ApiClient) -> None:
                    f"(reason: {current['reason']}). Stage results appear under "
                    "'Runs & errors' as they finish.", icon="⏳")
     else:
-        st.success("No pipeline run is in progress.", icon="✅")
+        st.success("No pipeline run is in progress.", icon=":material/check_circle:")
     if status.get("cooldown_remaining_s", 0) > 0:
         st.caption(f"Automatic retraining is paused for another "
                    f"{status['cooldown_remaining_s'] / 60:.0f} min after the last run.")

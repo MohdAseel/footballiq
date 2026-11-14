@@ -9,7 +9,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from ui.api_client import UNREACHABLE, ApiClient, ApiError
-from ui.components import dag_dot
+from ui.components import STATUS_COLORS, dag_dot
 
 UI = Path(__file__).resolve().parents[1] / "ui"
 PAGES = ["Home.py", "pages/1_Player_Profile.py", "pages/2_Similar_Players.py",
@@ -54,7 +54,7 @@ def test_client_non_json_error() -> None:
 
 def test_dag_dot_colours() -> None:
     dot = dag_dot({"nodes": [{"id": "train", "status": "failed"}], "edges": []})
-    assert '"train"' in dot and "#F5B7B1" in dot
+    assert '"train"' in dot and STATUS_COLORS["failed"] in dot
 
 
 @pytest.mark.parametrize("page", PAGES)

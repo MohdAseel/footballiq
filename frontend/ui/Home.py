@@ -101,7 +101,7 @@ def main() -> None:
     client = setup_page("Role Finder", "role_finder")
     st.markdown("Find out which **tactical role** a footballer's statistics fit best — "
                 "with a confidence score, alternative roles and the reasons behind it.")
-    existing, manual = st.tabs(["🔎 Existing player", "✍️ Enter statistics"])
+    existing, manual = st.tabs(["Existing player", "Enter statistics"])
     with existing:
         existing_player_tab(client)
     with manual:

@@ -9,8 +9,10 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [theme]
-primaryColor = "#0E7C66"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#EEF4F2"
-textColor = "#16262E"
+# Tactics-board palette: ink navy text on cool off-white, pitch green for actions.
+base = "light"
+primaryColor = "#1E5B3B"
+backgroundColor = "#F7F8F6"
+secondaryBackgroundColor = "#ECEFEA"
+textColor = "#14213D"
 font = "sans serif"

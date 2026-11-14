@@ -43,7 +43,7 @@ def main() -> None:
     st.subheader("What makes this role different")
     score = distinctiveness(profiles, role).head(10).iloc[::-1]
     fig = go.Figure(go.Bar(x=score.to_numpy(), y=score.index, orientation="h",
-                           marker_color=ROLE_COLORS.get(role, "#0E7C66")))
+                           marker_color=ROLE_COLORS.get(role, "#1E5B3B")))
     fig.update_layout(height=360, margin={"l": 10, "r": 10, "t": 10, "b": 10},
                       xaxis={"title": "higher (right) or lower (left) than other roles"})
     st.plotly_chart(fig, width="stretch")

@@ -765,18 +765,18 @@ stages:
     outs:
     - path: models/model
       hash: md5
-      md5: a840bfc35ee9792d332986e3ba8b9ad8.dir
+      md5: a42a8649d36a3aa2387c5d3491280d8f.dir
       size: 29490
       nfiles: 12
     - path: models/serving_bundle
       hash: md5
-      md5: 185e2d20064b71d54a38fa39f3d2ed2a.dir
+      md5: 4d588e88d424d96cbc7659462b721889.dir
       size: 2322035
       nfiles: 5
     - path: reports/train.json
       hash: md5
-      md5: fa81a90cec333a5319d4202dca8d85ab
-      size: 1171
+      md5: fc8401ccf185a256fda134314ce4f6ae
+      size: 1170
     - path: reports/train_plots
       hash: md5
       md5: d6b368719e56dabbf3a1dac25b003771.dir
@@ -791,7 +791,7 @@ stages:
       size: 439864
     - path: models/model
       hash: md5
-      md5: a840bfc35ee9792d332986e3ba8b9ad8.dir
+      md5: a42a8649d36a3aa2387c5d3491280d8f.dir
       size: 29490
       nfiles: 12
     - path: pipelines/common
@@ -809,8 +809,8 @@ stages:
       size: 8118
     - path: reports/train.json
       hash: md5
-      md5: fa81a90cec333a5319d4202dca8d85ab
-      size: 1171
+      md5: fc8401ccf185a256fda134314ce4f6ae
+      size: 1170
     params:
       params.yaml:
         evaluate:
@@ -870,8 +870,8 @@ stages:
       size: 129
     - path: reports/train.json
       hash: md5
-      md5: fa81a90cec333a5319d4202dca8d85ab
-      size: 1171
+      md5: fc8401ccf185a256fda134314ce4f6ae
+      size: 1170
     params:
       params.yaml:
         register:
@@ -882,12 +882,12 @@ stages:
     outs:
     - path: reports/model_card.json
       hash: md5
-      md5: 8f9a0227eaec22925e9a1d66ad05340c
+      md5: 0122e292a79e546bc136b0bf140a2677
       size: 2903
     - path: reports/register.json
       hash: md5
-      md5: 50b2bf0d59e88b73d5c567da110d4a75
-      size: 516
+      md5: 7b79771beb03018887535662766e47e1
+      size: 519
   lint_test:
     cmd: python -m pipelines.lint_test
     deps:

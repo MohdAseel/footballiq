@@ -1,15 +1,15 @@
 {
   "candidate_macro_f1": 0.80794,
-  "candidate_run_id": "23afedbb5f5c4fa6b9a187365acd572e",
-  "champion_after": "4",
-  "champion_before": "2",
-  "champion_before_macro_f1": 0.79697,
-  "champion_score_source": "stored score (champion's training players are unknown)",
-  "champion_stored_macro_f1": 0.79697,
-  "decided_at": "2026-11-14T15:14:40.723463+00:00",
+  "candidate_run_id": "cc0dd7559f9741249b3efe9ac5510e6c",
+  "champion_after": "5",
+  "champion_before": "4",
+  "champion_before_macro_f1": 0.8079368000294681,
+  "champion_score_source": "re-scored on 615 test rows it never trained on",
+  "champion_stored_macro_f1": 0.80794,
+  "decided_at": "2026-11-14T19:26:58.522250+00:00",
   "model_name": "footballiq-role-classifier",
   "promoted": true,
-  "reason": "macro-F1 0.8079 >= champion 0.7970",
+  "reason": "macro-F1 0.8079 >= champion 0.8079",
   "registered": true,
-  "version": "4"
+  "version": "5"
 }

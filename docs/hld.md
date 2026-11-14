@@ -60,6 +60,23 @@ Nine long-running containers plus an on-demand pipeline container (details in
 | Goalkeepers excluded | Trivially separable; they would inflate accuracy without adding insight. |
 | Women's competitions out of scope | Disk and time limits; recorded as a limitation in the model card. |
 
+Exploratory analysis (DVC stage `eda`, outputs in `reports/eda/` and `reports/eda_summary.json`) on the final
+feature table guided these choices:
+
+- 3,075 player-seasons, 46 features, no missing values after the quality checks; median 1,013 minutes per row.
+- Classes are imbalanced: 701 centre-backs, 638 full-backs, 532 wingers, 434 defensive midfielders,
+  369 centre-forwards, 284 central midfielders, 117 attacking midfielders. Hence `class_weight="balanced"`,
+  selection by macro-F1 and grouped stratified splits (`class_distribution.png`).
+- Role means separate along two axes that match football intuition: pitch depth (mean x 42 for centre-backs,
+  79 for centre-forwards) and width (29 for full-backs, 17–19 for central roles). The first two principal
+  components explain 48 % of the variance and already separate defenders, midfielders and forwards
+  (`pca_by_role.png`).
+- Attacking midfielders sit between central midfielders and wingers on almost every feature (for example
+  dribbles 1.8 / 2.4 / 3.4 per 90, depth 64 / 72 / 74), which predicts the weakest per-class F1 before any model
+  is trained.
+- Many counting features are correlated (passes, receptions, carries) and heavy-tailed (`correlation.png`,
+  `feature_boxplots.png`), so features are standardised and the linear model is L2-regularised.
+
 ### 3.2 Data engineering
 
 | Choice | Rationale |
@@ -96,7 +113,7 @@ The xT grid uses no role labels, so learning it from all matches does not leak t
 |---|---|
 | Three model families: logistic regression, random forest, histogram gradient boosting | A linear baseline, a bagging ensemble and a boosting ensemble cover the usual accuracy and interpretability trade-offs for tabular data. |
 | GroupKFold and GroupShuffleSplit by `player_id` | The same player appears in several seasons; a random split leaks identity and overstates accuracy. The split asserts zero player overlap. |
-| Selection by cross-validated macro-F1 | Classes are imbalanced (486 centre-backs, 117 attacking midfielders); macro-F1 weights every role equally. Top-2 accuracy is reported because some players are genuinely hybrid. |
+| Selection by cross-validated macro-F1 | Classes are imbalanced (701 centre-backs, 117 attacking midfielders); macro-F1 weights every role equally. Top-2 accuracy is reported because some players are genuinely hybrid. |
 | Probability calibration tried and rejected | `CalibratedClassifierCV` made log loss worse (0.36 → 0.52) on this data, so the uncalibrated model is kept; the decision is logged. |
 | Feature-group ablation and permutation importance | Tracks which information matters: pitch position, defending and touch zones carry most of the signal; xT adds little. |
 | Custom MLflow pyfunc returning probabilities and per-feature contributions | The default flavour returns labels only. Shipping the explainer inside the model versions the explanation together with the model and keeps the backend model-agnostic. |
@@ -167,6 +184,10 @@ duration, status, throughput and error text in a separate experiment.
 - SHA-256 integrity check of the serving bundle; Pydantic validation of every request and
   response; restricted CORS; no Docker socket in any container; containers run as non-root users.
 - Specific exception handling with logging and meaningful HTTP status codes.
+- Encryption: the data is public StatsBomb Open Data with no personal or confidential fields, and every service
+  runs on one machine, connected through the Docker Compose network, so data and models are not encrypted at rest. Protection
+  focuses on integrity instead (SHA-256 bundle check, DVC content hashes, MLflow run lineage). For a multi-host
+  deployment the same design would add TLS on the REST endpoints and an encrypted volume for the store.
 
 ### 3.11 Scalability
 

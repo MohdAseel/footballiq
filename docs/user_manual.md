@@ -11,7 +11,8 @@ You do not need to know anything about machine learning to use it.
 Open <http://localhost:8501> in a web browser (Chrome, Firefox or Edge) on the computer where
 FootballIQ is running. The first time, a short kick-off animation plays while the app loads.
 
-The menu on the left lists every page. Click a name to open that page.
+The menu on the left lists every page. Click a name to open that page. The footballer doing
+keepy-uppies at the bottom of the menu is decoration only.
 
 | Page | Use it to |
 |---|---|

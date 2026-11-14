@@ -160,7 +160,7 @@ duration, status, throughput and error text in a separate experiment.
 |---|---|
 | Streamlit multipage app with Plotly | Fast to build, widgets restrict input to valid ranges, testable with `AppTest`. |
 | REST-only client with a configurable base URL | Loose coupling: the UI could be replaced without touching the backend. |
-| Visual identity of a football sticker album | Each result is a trading card with a role badge and the statistics that decided it; an animated pitch shows every role at its usual position, sized by probability, with the ball passed to the predicted role. Role colours encode the pitch (cool for defenders, warm for attackers). |
+| Visual identity of a football sticker album | Each result is a trading card with a role badge and the statistics that decided it; an animated pitch shows every role at its usual position, sized by probability, with the ball passed to the predicted role. Role colours encode the pitch (cool for defenders, warm for attackers). A footballer doing keepy-uppies in the menu's centre circle, faint mowing stripes and a rolling ball keep the football feel without distracting from the data; all are CSS or SVG animations, so they cost no server work. |
 | One chart template for every chart | Consistent fonts and colours; Streamlit's own chart theme is disabled. |
 | Fonts bundled in the image | The UI works offline and makes no external requests. |
 | Pipeline Console | One place for the DAG, runs, failures, throughput, model versions with rollback, drift, retraining and embedded Grafana dashboards. |

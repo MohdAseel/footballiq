@@ -45,6 +45,7 @@ section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.fiq-kee
   font-weight: 600; font-size: 0.85rem; color: #E3B23C !important; opacity: 0;
   pointer-events: none; }}
 .fiq-keepy .fk-msg.fk-pop {{ animation: fk-pop 1.6s ease-out both; }}
+@media (prefers-reduced-motion: reduce) {{ .fiq-keepy .fk-msg.fk-pop {{ opacity: 1; }} }}
 @keyframes fk-pop {{ 0% {{ opacity: 0; translate: 0 8px; scale: 0.8; }}
   15% {{ opacity: 1; translate: 0 0; scale: 1.08; }} 25% {{ scale: 1; }}
   75% {{ opacity: 1; }} 100% {{ opacity: 0; translate: 0 -10px; }} }}

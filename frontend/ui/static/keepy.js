@@ -47,6 +47,7 @@
     let best = readBest();
     let x = 0, y = 0, vx = 0, vy = 0, spin = 0, hits = 0, bounces = 0, last = 0, lastKick = 0;
     let shift = 0;                 // px the player has moved sideways to follow the ball
+    let frame = 0;                 // id of the pending animation frame (one loop at a time)
     const FOOT_OFFSET = 26;        // px from the player's centre to the kicking foot
 
     const floorY = () => stage.clientHeight - 6 - BALL_R;
@@ -54,6 +55,7 @@
 
     const showIdle = () => {
       score.textContent = "";
+      msg.textContent = "";
       label.textContent = best > 0 ? `Tap the ball to play · best ${best}` : "Tap the ball to play";
     };
     const say = (text) => {
@@ -98,7 +100,8 @@
       draw();
       kick(px === undefined ? x : px);
       last = performance.now();
-      requestAnimationFrame(step);
+      cancelAnimationFrame(frame);   // never run two physics loops at once
+      frame = requestAnimationFrame(step);
     };
 
     const end = () => {
@@ -142,7 +145,7 @@
         svg.style.translate = `calc(-50% + ${shift.toFixed(1)}px) 0`;
       }
       draw();
-      requestAnimationFrame(step);
+      frame = requestAnimationFrame(step);
     }
 
     stage.addEventListener("pointerdown", (event) => {

@@ -257,9 +257,10 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
 .fiq-footer::before {{ content: ""; position: absolute; top: -15px; left: 0; width: 14px;
   height: 14px; background: url("{BALL_SVG}") center / contain no-repeat; opacity: 0;
   animation: fiq-roll 14s linear 3s infinite; }}
-@keyframes fiq-roll {{ 0% {{ left: -2%; rotate: 0deg; opacity: 0; }}
+@keyframes fiq-roll {{ 0% {{ left: 0; rotate: 0deg; opacity: 0; }}
   2% {{ opacity: 1; }} 30% {{ opacity: 1; }}
-  32% {{ left: 100%; rotate: 1440deg; opacity: 0; }} 100% {{ left: 100%; opacity: 0; }} }}
+  32% {{ left: calc(100% - 14px); rotate: 1440deg; opacity: 0; }}
+  100% {{ left: calc(100% - 14px); opacity: 0; }} }}
 /* Faint mowing stripes, like a real pitch. */
 .stApp [data-testid="stMain"] {{ background: repeating-linear-gradient(90deg,
   rgba(47,125,74,.028) 0 90px, transparent 90px 180px); }}

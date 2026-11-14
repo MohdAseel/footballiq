@@ -4,7 +4,7 @@
     "Tournament samples are short (at most 7 matches per team), so their statistics vary more.",
     "Event data comes from one provider (StatsBomb); definitions such as pressures or carries follow its conventions."
   ],
-  "created_at": "2026-11-14T19:26:59.604105+00:00",
+  "created_at": "2026-11-14T21:28:17.675329+00:00",
   "data": {
     "class_counts": {
       "AM": 117,
@@ -92,9 +92,9 @@
     "train_run_id": "cc0dd7559f9741249b3efe9ac5510e6c"
   },
   "registry": {
-    "promoted": true,
-    "reason": "macro-F1 0.8079 >= champion 0.8079",
-    "registered": true,
-    "version": "5"
+    "promoted": false,
+    "reason": "candidate run is already the champion",
+    "registered": false,
+    "version": null
   }
 }

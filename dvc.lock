@@ -866,7 +866,7 @@ stages:
       size: 343
     - path: reports/tests/summary.json
       hash: md5
-      md5: 5a26003d07d4d402ffc183b2d20ea0e8
+      md5: 2dc1ccdb9bab1f96e6b2512b53d2494e
       size: 129
     - path: reports/train.json
       hash: md5
@@ -882,12 +882,12 @@ stages:
     outs:
     - path: reports/model_card.json
       hash: md5
-      md5: 0122e292a79e546bc136b0bf140a2677
-      size: 2903
+      md5: abb8e0d7b01487c1eb9a3b80944facc5
+      size: 2909
     - path: reports/register.json
       hash: md5
-      md5: 7b79771beb03018887535662766e47e1
-      size: 519
+      md5: a65dee13ad395e3bfb6e1718e792c6c5
+      size: 525
   lint_test:
     cmd: python -m pipelines.lint_test
     deps:

@@ -13,7 +13,8 @@ x-ml-environment: &ml-environment
   GIT_COMMIT: ${GIT_COMMIT:-}
   ALLOW_DIRTY: ${ALLOW_DIRTY:-0}
   PIPELINE_RUN_ID: ${PIPELINE_RUN_ID:-}
-  RAY_NUM_CPUS: ${RAY_NUM_CPUS:-8}
+  RAY_NUM_CPUS: ${RAY_NUM_CPUS:-4}
+  FIQ_N_JOBS: ${FIQ_N_JOBS:-4}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   PYTHONPATH: /app   # Ray worker processes import the pipelines package from the bind mount
   MPLCONFIGDIR: /tmp/matplotlib

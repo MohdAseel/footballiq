@@ -29,7 +29,7 @@ from sklearn.metrics import (  # noqa: E402
     top_k_accuracy_score,
 )
 
-from pipelines.common.config import get_paths, load_params  # noqa: E402
+from pipelines.common.config import get_paths, load_params, n_jobs  # noqa: E402
 from pipelines.common.io import read_json, write_json  # noqa: E402
 from pipelines.common.logging_utils import get_logger  # noqa: E402
 from pipelines.common.mlflow_utils import configure_mlflow  # noqa: E402
@@ -156,7 +156,7 @@ def main() -> None:
 
         perm = permutation_importance(bundle["pipeline"], test[features].to_numpy(dtype=float),
                                       y_true, scoring="f1_macro", n_repeats=5,
-                                      random_state=seed, n_jobs=-1)
+                                      random_state=seed, n_jobs=n_jobs())
         perm_series = pd.Series(perm.importances_mean, index=features)
         perm_series.sort_values(ascending=False).to_csv(out / "permutation_importance.csv",
                                                         header=["macro_f1_drop"])

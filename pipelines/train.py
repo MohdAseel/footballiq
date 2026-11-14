@@ -35,7 +35,7 @@ from sklearn.model_selection import StratifiedGroupKFold  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 
-from pipelines.common.config import Paths, get_paths, load_params  # noqa: E402
+from pipelines.common.config import Paths, get_paths, load_params, n_jobs  # noqa: E402
 from pipelines.common.git_info import ensure_clean_tree, git_commit  # noqa: E402
 from pipelines.common.io import file_digest, write_json  # noqa: E402
 from pipelines.common.logging_utils import get_logger  # noqa: E402
@@ -67,7 +67,7 @@ def make_pipeline(family: str, hp: dict[str, Any], seed: int) -> Pipeline:
         model = RandomForestClassifier(n_estimators=hp["n_estimators"],
                                        max_depth=hp["max_depth"],
                                        min_samples_leaf=hp["min_samples_leaf"],
-                                       class_weight="balanced", n_jobs=-1, random_state=seed)
+                                       class_weight="balanced", n_jobs=n_jobs(), random_state=seed)
     elif family == "hist_gb":
         model = HistGradientBoostingClassifier(learning_rate=hp["learning_rate"],
                                                max_depth=hp["max_depth"],

@@ -108,3 +108,22 @@ def env_int(name: str, default: int) -> int:
         return int(value) if value else default
     except ValueError:
         return default
+
+
+def n_jobs() -> int:
+    """CPU cores scikit-learn may use (``FIQ_N_JOBS``, default 4, at least 1).
+
+    All-core load overheats thin laptops, so parallelism is capped instead of ``n_jobs=-1``.
+    """
+    return max(1, env_int("FIQ_N_JOBS", 4))
+
+
+def domain_lookup(params: dict[str, Any]) -> dict[tuple[str, str], str]:
+    """Map ``(competition_name, season_name)`` to its data domain from ``params.yaml``.
+
+    Domains: ``club_full`` (complete league seasons), ``club_team`` (one club's matches only)
+    and ``tournament`` (national-team tournaments). Unlisted pairs are not expected; callers
+    fall back to ``"unknown"``.
+    """
+    return {(c["competition_name"], c["season_name"]): c.get("domain", "unknown")
+            for c in params["data"]["competitions"]}

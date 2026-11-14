@@ -12,7 +12,10 @@ Open <http://localhost:8501> in a web browser (Chrome, Firefox or Edge) on the c
 FootballIQ is running. The first time, a short kick-off animation plays while the app loads.
 
 The menu on the left lists every page. Click a name to open that page. The footballer doing
-keepy-uppies at the bottom of the menu is decoration only.
+keepy-uppies at the bottom of the menu is a small game: tap the ball (or click the footballer area
+and press Space) and keep it in the air with more taps. Tapping the side of the ball sends it the
+other way. The game only runs in the browser and never affects results; the best score is kept on
+this computer.
 
 | Page | Use it to |
 |---|---|

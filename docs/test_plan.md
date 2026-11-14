@@ -18,13 +18,13 @@ data quality beyond the checks in `validate_raw`, and browser compatibility beyo
 
 | Level | What it covers | Location | Count | Needs the stack |
 |---|---|---|---|---|
-| Unit | Pure functions and single modules with fixtures and mocks: event counting, features, Ray batch parsing, split leakage, model package, promotion gate, API routes with a mocked model server, UI pages with a mocked backend | `pipelines/tests`, `backend/tests`, `frontend/tests` | 115 test functions | no |
+| Unit | Pure functions and single modules with fixtures and mocks: event counting, features, Ray batch parsing, split leakage, model package, promotion gate, API routes with a mocked model server, UI pages with a mocked backend | `pipelines/tests`, `backend/tests`, `frontend/tests` | 116 test functions | no |
 | Integration | Real services talking to each other: registry, model-server contract, backend version, runner, Prometheus targets, alert routing, Grafana provisioning, live alias switch | `tests/integration` | 8 | yes |
 | End-to-end | User flows over the real REST API: existing player, manual statistics, bad input, metrics reaching Prometheus, latency, Day 6 views | `tests/e2e` | 7 | yes |
 | Load | 100–500 prediction requests at concurrency 4–8, p95 latency and errors | `pipelines/tools/load_test.py` | 1 tool | yes |
 | UI render | Every page rendered against the live backend with Streamlit `AppTest`, plus screenshots in a headless browser | manual check during development | 8 pages | yes |
 
-Parametrised tests expand the 130 test functions into 147 executed test cases.
+Parametrised tests expand the 131 test functions into 148 executed test cases.
 
 ## 3. Environment and tools
 
@@ -170,6 +170,7 @@ Each case is automated by the test named in the last column.
 | UT-F-09 | `frontend/tests/test_ui.py` | `test_compare_page_flow` | Compare page flow |
 | UT-F-10 | `frontend/tests/test_ui.py` | `test_profile_shows_heatmap_and_timeline` | Profile shows heatmap and timeline |
 | UT-F-11 | `frontend/tests/test_ui.py` | `test_client_drops_unset_filters` | Client drops unset filters |
+| UT-F-12 | `frontend/tests/test_ui.py` | `test_keepy_widget_is_self_contained` | Mascot mini game needs no network and survives the HTML sanitiser |
 | UT-P-01 | `pipelines/tests/test_event_stats.py` | `test_clock_to_minutes` | Clock to minutes |
 | UT-P-02 | `pipelines/tests/test_event_stats.py` | `test_box_and_progressive_rules` | Box and progressive rules |
 | UT-P-03 | `pipelines/tests/test_event_stats.py` | `test_match_end_uses_last_event` | Match end uses last event |

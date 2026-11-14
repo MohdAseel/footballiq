@@ -58,10 +58,31 @@ BALL_SVG = (
     "%3Cpath d='M92 34l2 10-4 9-4-12z'/%3E%3Cpath d='M78 87l-9 6-9 1 8-9z'/%3E"
     "%3Cpath d='M22 87l9 6 9 1-8-9z'/%3E%3Cpath d='M8 34L6 44l4 9 4-12z'/%3E%3C/g%3E%3C/svg%3E"
 )
+# Fonts are bundled in ui/static/fonts and served by Streamlit, so the UI works offline.
+FONT_URL = "app/static/fonts"
 # Archivo Expanded carries names, role codes and numbers; Rubik carries everything else.
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Rubik:wght@400;500;600&display=swap');
+@font-face {{ font-family: 'Archivo'; font-weight: 700 800; font-stretch: 125%;
+  font-display: swap; src: url('{FONT_URL}/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
+  U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+  U+A720-A7FF; }}
+@font-face {{ font-family: 'Archivo'; font-weight: 700 800; font-stretch: 125%;
+  font-display: swap; src: url('{FONT_URL}/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+  U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+  U+FEFF, U+FFFD; }}
+@font-face {{ font-family: 'Rubik'; font-weight: 400 600; font-stretch: 100%;
+  font-display: swap; src: url('{FONT_URL}/rubik-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
+  U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+  U+A720-A7FF; }}
+@font-face {{ font-family: 'Rubik'; font-weight: 400 600; font-stretch: 100%;
+  font-display: swap; src: url('{FONT_URL}/rubik-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+  U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+  U+FEFF, U+FFFD; }}
 :root {{ --fiq-display: 'Archivo', 'Arial Black', sans-serif;
   --fiq-body: 'Rubik', 'Segoe UI', sans-serif; }}
 .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button p,

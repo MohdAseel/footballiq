@@ -1,5 +1,7 @@
 [server]
 headless = true
+# Serves ui/static (bundled fonts) at /app/static.
+enableStaticServing = true
 runOnSave = false
 
 [browser]

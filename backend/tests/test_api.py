@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from backend.tests.conftest import FakeModelClient, FakePipeline, make_services
+from backend.tests.conftest import FEATURES, FakeModelClient, FakePipeline, make_services
 
 API = "/api/v1"
 
@@ -34,7 +34,7 @@ def test_search_players_validation(client: TestClient) -> None:
 def test_player_profile(client: TestClient) -> None:
     body = client.get(f"{API}/players/1000-2-27").json()
     assert body["player"]["role"] == "CB"
-    assert len(body["features"]) == 32
+    assert len(body["features"]) == len(FEATURES)
     assert all(0 <= f["percentile_all"] <= 100 for f in body["features"])
     assert body["role_minutes"] == {"CB": 900.0}
 
@@ -90,7 +90,7 @@ def test_similar_players(client: TestClient) -> None:
 
 def test_features_roles_and_profiles(client: TestClient) -> None:
     features = client.get(f"{API}/features").json()
-    assert len(features) == 32
+    assert len(features) == len(FEATURES)
     assert all(f["min"] <= f["default"] <= f["max"] for f in features)
     roles = client.get(f"{API}/roles").json()
     assert {r["role"] for r in roles} == {"AM", "CB", "CF", "CM", "DM", "FB", "W"}

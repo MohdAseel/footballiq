@@ -26,7 +26,16 @@ FEATURE_GROUPS: dict[str, list[str]] = {
         "ball_recoveries_p90", "aerials_won_p90", "fouls_committed_p90",
     ],
     "spatial": ["avg_x", "avg_width", "std_x", "std_y"],
+    "progression": ["final_third_entries_p90", "box_entries_p90"],
+    "threat": ["xt_added_p90"],
+    "network": ["pass_share", "receive_share", "betweenness"],
+    "zones": ["zone_entropy", "def_third_share", "att_third_share", "central_share"],
+    "pressing": ["counterpressures_p90", "high_regains_p90"],
+    "chance": ["xa_p90", "avg_shot_distance"],
 }
+
+# Features that may legitimately be negative (xT lost by moving the ball backwards).
+SIGNED_FEATURES: frozenset[str] = frozenset({"xt_added_p90"})
 
 # Per-90 features are derived from these raw counters (feature name = counter + "_p90").
 PER90_SOURCES: tuple[str, ...] = (
@@ -34,7 +43,8 @@ PER90_SOURCES: tuple[str, ...] = (
     "passes_att", "progressive_passes", "long_passes", "crosses", "through_balls",
     "passes_into_box", "receipts", "carries", "progressive_carries", "dribbles_att",
     "ball_losses", "tackles", "interceptions", "clearances", "blocks", "pressures",
-    "ball_recoveries", "aerials_won", "fouls_committed",
+    "ball_recoveries", "aerials_won", "fouls_committed", "final_third_entries",
+    "counterpressures", "high_regains", "xa",
 )
 
 FEATURE_LABELS: dict[str, tuple[str, str]] = {
@@ -70,6 +80,25 @@ FEATURE_LABELS: dict[str, tuple[str, str]] = {
     "avg_width": ("Pitch width", "Average distance from the centre line (0 = central, 40 = wing)"),
     "std_x": ("Vertical range", "How much the player moves up and down the pitch"),
     "std_y": ("Horizontal range", "How much the player moves across the pitch"),
+    "final_third_entries_p90": ("Final-third entries",
+                                "Passes and carries that move the ball into the final third"),
+    "box_entries_p90": ("Box entries", "Passes and carries that move the ball into the box"),
+    "xt_added_p90": ("Threat added (xT)",
+                     "Expected threat added by passes and carries per 90 (can be negative)"),
+    "pass_share": ("Share of team passes", "Share of the team's completed passes made (0-1)"),
+    "receive_share": ("Share of passes received",
+                      "Share of the team's completed passes received (0-1)"),
+    "betweenness": ("Passing hub", "How often the player links two team-mates in the pass "
+                                   "network (0-1)"),
+    "zone_entropy": ("Positional freedom", "How evenly touches spread over 18 pitch zones (0-1)"),
+    "def_third_share": ("Touches in own third", "Share of touches in the defensive third (0-1)"),
+    "att_third_share": ("Touches in final third", "Share of touches in the attacking third (0-1)"),
+    "central_share": ("Central touches", "Share of touches in the central lane (0-1)"),
+    "counterpressures_p90": ("Counter-pressing", "Pressures within seconds of losing the ball"),
+    "high_regains_p90": ("High ball wins", "Ball wins in the opponent half per 90"),
+    "xa_p90": ("Expected assists", "Expected goals of the shots the player set up, per 90"),
+    "avg_shot_distance": ("Shot distance", "Average distance of shots from goal in yards "
+                                           "(40 when no shots)"),
 }
 
 ROLE_DESCRIPTIONS: dict[str, tuple[str, str]] = {

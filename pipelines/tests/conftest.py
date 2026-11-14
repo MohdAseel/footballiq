@@ -131,8 +131,10 @@ def synthetic_features() -> pd.DataFrame:
         for i in range(30):
             values = rng.normal(loc=r, scale=0.3, size=len(features)).clip(min=0)
             row = dict(zip(features, values, strict=True))
-            row["pass_completion"] = min(row["pass_completion"] / 10, 1.0)
-            row["dribble_success"] = min(row["dribble_success"] / 10, 1.0)
+            for ratio in ("pass_completion", "dribble_success", "pass_share", "receive_share",
+                          "betweenness", "zone_entropy", "def_third_share", "att_third_share",
+                          "central_share"):
+                row[ratio] = min(row[ratio] / 10, 1.0)
             row["avg_x"] = 10 + r * 15
             row["avg_width"] = min(row["avg_width"] * 5, 40)
             row.update({"role": role, "player_id": r * 1000 + i,

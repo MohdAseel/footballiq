@@ -71,10 +71,15 @@ preprocess:
   num_workers: 8            # Ray CPUs (overridable with RAY_NUM_CPUS)
   matches_per_task: 8
   benchmark_matches: 24     # matches processed sequentially to measure Ray speedup
+  scaling_matches: 48       # sample re-processed with 1, 2, 4 ... workers for the scaling curve
   max_failed_ratio: 0.01
 
 features:
-  min_minutes: 450
+  min_minutes: 450          # default minimum minutes per player-season
+  min_minutes_by_domain:    # tournaments last at most 7 matches, so the bar is lower
+    club_full: 450
+    club_team: 450
+    tournament: 270
   min_role_share: 0.4       # dominant role must cover at least this share of minutes
   min_class_count: 20
   exclude_roles: [GK]
@@ -93,9 +98,11 @@ split:
 
 train:
   cv_folds: 5
-  feature_groups: [attacking, passing, possession, defending, spatial]
+  feature_groups: [attacking, passing, possession, defending, spatial, progression, threat,
+                   network, zones, pressing, chance]
   selection_metric: macro_f1
   ablation: true
+  calibration: auto         # auto = keep sigmoid calibration only if it lowers CV log loss
   models:
     logreg:
       C: [0.1, 1.0, 10.0]

@@ -6,9 +6,11 @@ and returns per-player rows. Outputs (``data/interim``)::
     player_match.parquet      one row per player per match (minutes + raw counters)
     player_positions.parquet  minutes per player, match and StatsBomb position
     matches.parquet           match metadata (competition, season, date, teams)
+    xt_grid.json              expected-threat grid learned from label-free move/shot counts
 
 Throughput (files/s, events/s, MB/s) is recorded, together with a sequential baseline on a
-sample of matches so the Ray speedup can be reported.
+sample of matches and a scaling curve (the same sample with 1, 2, 4 ... Ray workers) so the
+parallel speedup can be reported.
 """
 
 from __future__ import annotations
@@ -18,14 +20,19 @@ import time
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
-import ray
+import matplotlib
 
-from pipelines.common.config import Paths, env_int, get_paths, load_params
-from pipelines.common.io import read_json, read_json_gz, write_json
-from pipelines.common.logging_utils import get_logger
-from pipelines.common.stage import stage_run
-from pipelines.event_stats import process_match
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+import ray  # noqa: E402
+
+from pipelines.common.config import Paths, env_int, get_paths, load_params  # noqa: E402
+from pipelines.common.io import read_json, read_json_gz, write_json  # noqa: E402
+from pipelines.common.logging_utils import get_logger  # noqa: E402
+from pipelines.common.stage import stage_run  # noqa: E402
+from pipelines.event_stats import process_match, xt_counts  # noqa: E402
+from pipelines.xt import add_counts, empty_counts, grid_payload, learn_grid  # noqa: E402
 
 logger = get_logger(__name__)
 
@@ -39,6 +46,7 @@ def parse_batch(
     failures: list[str] = []
     n_events = 0
     n_bytes = 0
+    xt = empty_counts()
     for match in matches:
         match_id = match["match_id"]
         events_path = Path(events_dir) / f"{match_id}.json.gz"
@@ -48,6 +56,7 @@ def parse_batch(
             events = read_json_gz(events_path)
             lineups = read_json_gz(lineups_path)
             match_players, match_positions = process_match(match, events, lineups)
+            add_counts(xt, xt_counts(events))
         except (OSError, ValueError, KeyError, TypeError) as exc:
             failures.append(f"{match_id}: {type(exc).__name__}: {exc}")
             continue
@@ -55,7 +64,7 @@ def parse_batch(
         players.extend(match_players)
         positions.extend(match_positions)
     return {"players": players, "positions": positions, "failures": failures,
-            "events": n_events, "bytes": n_bytes}
+            "events": n_events, "bytes": n_bytes, "xt": xt}
 
 
 @ray.remote
@@ -84,7 +93,7 @@ def run_ray(
             for batch in chunk(manifest, matches_per_task)
         ]
         merged: dict[str, Any] = {"players": [], "positions": [], "failures": [],
-                                  "events": 0, "bytes": 0}
+                                  "events": 0, "bytes": 0, "xt": empty_counts()}
         done = 0
         while futures:
             ready, futures = ray.wait(futures, num_returns=1)
@@ -93,12 +102,43 @@ def run_ray(
                 merged[key].extend(result[key])
             merged["events"] += result["events"]
             merged["bytes"] += result["bytes"]
+            add_counts(merged["xt"], result["xt"])
             done += 1
             if done % 25 == 0:
                 logger.info("Ray progress: %d batches done, %d pending", done, len(futures))
         return merged, time.perf_counter() - start
     finally:
         ray.shutdown()
+
+
+def scaling_curve(sample: list[dict[str, Any]], paths: Paths, max_workers: int,
+                  matches_per_task: int) -> dict[int, float]:
+    """Matches per second on ``sample`` for 1, 2, 4, ... Ray workers (up to ``max_workers``)."""
+    curve: dict[int, float] = {}
+    workers = 1
+    while workers <= max_workers:
+        _, seconds = run_ray(sample, paths, workers, max(1, matches_per_task // 2))
+        curve[workers] = round(len(sample) / seconds, 3) if seconds else 0.0
+        logger.info("Scaling: %d worker(s) -> %.2f matches/s", workers, curve[workers])
+        workers *= 2
+    return curve
+
+
+def plot_scaling(curve: dict[int, float], out: Path) -> None:
+    """Throughput and speedup versus number of Ray workers."""
+    workers = sorted(curve)
+    base = curve[workers[0]] or 1.0
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot(workers, [curve[w] / base for w in workers], marker="o", label="measured")
+    ax.plot(workers, workers, linestyle="--", color="grey", label="ideal (linear)")
+    ax.set_xticks(workers)
+    ax.set_xlabel("Ray workers")
+    ax.set_ylabel("speedup vs 1 worker")
+    ax.set_title("Ray preprocessing scaling")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+    plt.close(fig)
 
 
 def run(paths: Paths, params: dict[str, Any]) -> dict[str, Any]:
@@ -117,6 +157,11 @@ def run(paths: Paths, params: dict[str, Any]) -> dict[str, Any]:
     logger.info("Sequential baseline: %d matches in %.2fs (%.2f matches/s)",
                 len(sample), seq_time, seq_rate)
 
+    scaling_sample = manifest[: int(cfg.get("scaling_matches", 48))]
+    curve = scaling_curve(scaling_sample, paths, num_workers, int(cfg["matches_per_task"]))
+    paths.reports.mkdir(parents=True, exist_ok=True)
+    plot_scaling(curve, paths.reports / "preprocess_scaling.png")
+
     merged, ray_time = run_ray(manifest, paths, num_workers, int(cfg["matches_per_task"]))
     n_matches = len(manifest)
     failed = len(merged["failures"])
@@ -131,6 +176,8 @@ def run(paths: Paths, params: dict[str, Any]) -> dict[str, Any]:
     players.to_parquet(paths.interim / "player_match.parquet", index=False)
     positions.to_parquet(paths.interim / "player_positions.parquet", index=False)
     matches.to_parquet(paths.interim / "matches.parquet", index=False)
+    xt_grid = learn_grid(merged["xt"])
+    write_json(paths.interim / "xt_grid.json", grid_payload(xt_grid))
 
     ray_rate = (n_matches - failed) / ray_time if ray_time else 0.0
     return {
@@ -152,6 +199,10 @@ def run(paths: Paths, params: dict[str, Any]) -> dict[str, Any]:
         "sequential_matches_per_s": round(seq_rate, 2),
         "speedup_vs_sequential": round(ray_rate / seq_rate, 2) if seq_rate else 0.0,
         "sequential_sample_events": baseline["events"],
+        "scaling_sample_matches": len(scaling_sample),
+        "scaling_matches_per_s": {str(k): v for k, v in curve.items()},
+        "scaling_speedup": {str(k): round(v / (curve[1] or 1.0), 2) for k, v in curve.items()},
+        "xt_max": round(float(xt_grid.max()), 5),
     }
 
 
@@ -164,6 +215,9 @@ def main() -> None:
         for key, value in report.items():
             if isinstance(value, (int, float)):
                 stage.log_metric(key, value)
+        for workers, rate in report["scaling_matches_per_s"].items():
+            stage.log_metric(f"scaling_matches_per_s_w{workers}", rate)
+        stage.add_artifact(paths.reports / "preprocess_scaling.png")
         logger.info("Preprocess complete: %d events at %.0f events/s with %d Ray workers "
                     "(%.1fx vs sequential)", report["events"], report["ray_events_per_s"],
                     report["ray_workers"], report["speedup_vs_sequential"])

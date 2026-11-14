@@ -25,8 +25,12 @@ stages:
     params:
       - seed
       - validate
+      - data.competitions
     metrics:
       - reports/validation_raw.json:
+          cache: false
+    outs:
+      - reports/data_cards.json:
           cache: false
 
   preprocess:
@@ -35,12 +39,15 @@ stages:
       - pipelines/common
       - pipelines/preprocess_ray.py
       - pipelines/event_stats.py
+      - pipelines/xt.py
       - data/raw
       - reports/validation_raw.json
     params:
       - preprocess
     outs:
       - data/interim
+      - reports/preprocess_scaling.png:
+          cache: false
     metrics:
       - reports/preprocess.json:
           cache: false
@@ -51,9 +58,12 @@ stages:
       - pipelines/common
       - pipelines/features.py
       - pipelines/feature_catalog.py
+      - pipelines/event_stats.py
+      - pipelines/xt.py
       - data/interim
     params:
       - features
+      - data.competitions
     outs:
       - data/processed/player_features.parquet
     metrics:
@@ -164,3 +174,4 @@ plots:
   - reports/evaluation/permutation_importance.png
   - reports/train_plots/ablation.png
   - reports/eda/pca_by_role.png
+  - reports/preprocess_scaling.png

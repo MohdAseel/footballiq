@@ -29,7 +29,11 @@ def _players() -> pd.DataFrame:
         for i in range(12):
             values = {f: float(abs(rng.normal(1 + r * 0.3, 0.2))) for f in FEATURES}
             values.update(pass_completion=0.8, dribble_success=0.5, avg_x=15.0 + r * 12,
-                          avg_width=5.0 + (r % 3) * 8, std_x=15.0, std_y=10.0)
+                          avg_width=5.0 + (r % 3) * 8, std_x=15.0, std_y=10.0,
+                          pass_share=0.05 + r * 0.01, receive_share=0.06, betweenness=0.1,
+                          zone_entropy=0.6, def_third_share=0.5 - r * 0.06,
+                          att_third_share=0.1 + r * 0.05, central_share=0.4,
+                          avg_shot_distance=30.0 - r * 2, xa_p90=0.05 + r * 0.04)
             pid = 1000 * (r + 1) + i
             rows.append({"player_key": f"{pid}-2-27", "player_id": pid,
                          "player_name": f"Player Ö{role}{i}", "team_name": f"Team {i % 4}",

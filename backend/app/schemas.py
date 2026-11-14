@@ -21,6 +21,11 @@ FEATURE_BOUNDS: dict[str, tuple[float, float]] = {
     "pressures_p90": (0, 80), "ball_recoveries_p90": (0, 40), "aerials_won_p90": (0, 30),
     "fouls_committed_p90": (0, 10), "avg_x": (0, 120), "avg_width": (0, 40),
     "std_x": (0, 60), "std_y": (0, 40),
+    "final_third_entries_p90": (0, 60), "box_entries_p90": (0, 40), "xt_added_p90": (-2, 3),
+    "pass_share": (0, 1), "receive_share": (0, 1), "betweenness": (0, 1),
+    "zone_entropy": (0, 1), "def_third_share": (0, 1), "att_third_share": (0, 1),
+    "central_share": (0, 1), "counterpressures_p90": (0, 40), "high_regains_p90": (0, 30),
+    "xa_p90": (0, 3), "avg_shot_distance": (0, 130),
 }
 
 PlayerStats = create_model(  # type: ignore[call-overload]

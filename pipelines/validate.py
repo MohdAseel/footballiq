@@ -5,16 +5,19 @@ Checks:
 * a seeded random sample of matches passes structural schema checks (keys, types, coordinates).
 
 The stage fails when the share of missing or malformed matches exceeds the configured limits,
-so later stages never run on broken input.
+so later stages never run on broken input. It also writes ``reports/data_cards.json``: one card
+per competition-season (domain, matches, teams, date range and one-team coverage bias) plus
+per-domain totals, so the bias of each data source is documented next to the data.
 """
 
 from __future__ import annotations
 
 import random
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from pipelines.common.config import Paths, get_paths, load_params
+from pipelines.common.config import Paths, domain_lookup, get_paths, load_params
 from pipelines.common.io import read_json, read_json_gz, write_json
 from pipelines.common.logging_utils import get_logger
 from pipelines.common.stage import stage_run
@@ -68,6 +71,53 @@ def check_lineups(lineups: Any) -> list[str]:
                 if "position" not in spell or "from" not in spell:
                     problems.append(f"player {player.get('player_id')} has a malformed position")
     return problems
+
+
+DOMAIN_NOTES = {
+    "club_full": "Complete (or near complete) league season: every team is covered.",
+    "club_team": "Only one club's matches are published: about half of the players belong to "
+                 "that club, so its playing style is over-represented.",
+    "tournament": "National-team tournament: at most 7 matches per team, so a lower minimum "
+                  "of minutes applies and per-90 rates are noisier.",
+}
+
+
+def data_cards(manifest: list[dict[str, Any]],
+               domains: dict[tuple[str, str], str]) -> dict[str, Any]:
+    """Describe every competition-season and domain in the manifest.
+
+    ``top_team_share`` is the share of matches that involve the most frequent team; values
+    close to 1 reveal single-club coverage.
+    """
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in manifest:
+        groups.setdefault((row["competition_name"], row["season_name"]), []).append(row)
+    cards = []
+    for (competition, season), rows in sorted(groups.items()):
+        teams = Counter(t for r in rows for t in (r.get("home_team"), r.get("away_team")) if t)
+        top_team, top_count = teams.most_common(1)[0] if teams else ("", 0)
+        dates = sorted(r["match_date"] for r in rows if r.get("match_date"))
+        domain = domains.get((competition, season), "unknown")
+        cards.append({
+            "competition": competition,
+            "season": season,
+            "domain": domain,
+            "matches": len(rows),
+            "teams": len(teams),
+            "top_team": top_team,
+            "top_team_share": round(top_count / max(len(rows), 1), 3),
+            "first_match": dates[0] if dates else None,
+            "last_match": dates[-1] if dates else None,
+            "note": DOMAIN_NOTES.get(domain, ""),
+        })
+    totals: dict[str, dict[str, int]] = {}
+    for card in cards:
+        entry = totals.setdefault(card["domain"], {"sources": 0, "matches": 0})
+        entry["sources"] += 1
+        entry["matches"] += card["matches"]
+    return {"sources": cards, "domains": totals,
+            "notes": {**DOMAIN_NOTES, "scope": "Men's football only; women's competitions "
+                                               "are out of scope for this model."}}
 
 
 def validate(paths: Paths, params: dict[str, Any]) -> dict[str, Any]:
@@ -126,6 +176,10 @@ def main() -> None:
         report = validate(paths, params)
         out: Path = paths.reports / "validation_raw.json"
         write_json(out, report)
+        cards = data_cards(read_json(paths.manifest), domain_lookup(params))
+        write_json(paths.reports / "data_cards.json", cards)
+        for domain, totals in cards["domains"].items():
+            stage.log_metric(f"matches_{domain}", totals["matches"])
         for key in ("matches", "missing_matches", "sampled_events", "schema_error_matches",
                     "passed"):
             stage.log_metric(key, report[key])

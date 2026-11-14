@@ -14,17 +14,20 @@ from ui.api_client import ApiClient, ApiError
 from ui.config import load_config
 from ui.metrics import PAGE_VIEWS, UI_ERRORS, start_metrics_server
 
-# Design tokens. Role colours encode the pitch: cool blues for defenders, greens for the
-# midfield, warm oranges and reds for attackers, so a colour also says where a role plays.
-INK = "#14213D"
-PAPER = "#F7F8F6"
-PITCH = "#1E5B3B"
-PITCH_DEEP = "#163F2B"
-HIGHLIGHT = "#F2C230"  # marks the predicted role only
-MUTED = "#5A6472"
-RULE = "#DCE1DA"
-SUPPORTS = "#2E6B4F"
-OPPOSES = "#A4483B"
+# Design tokens: a football sticker album. Indigo ink on a cool album page, white cards,
+# foil gold only for the role badge. Role colours encode the pitch: cool blues for defenders,
+# greens for the midfield, warm oranges and reds for attackers.
+INK = "#1B1F3B"
+PAPER = "#E9EEF4"
+CARD = "#FFFFFF"
+FOIL = "#E3B23C"
+PITCH = "#2F7D4A"
+PITCH_DEEP = "#1F5A35"
+HIGHLIGHT = FOIL  # marks the predicted role only
+MUTED = "#5B6377"
+RULE = "#D5DCE6"
+SUPPORTS = "#2F7D4A"
+OPPOSES = "#B04A3C"
 ROLE_COLORS = {
     "CB": "#1D3F6E", "FB": "#3A7CA5", "DM": "#2E6B4F", "CM": "#5C9E6E",
     "AM": "#C0761A", "W": "#D9461F", "CF": "#9B1C31",
@@ -44,45 +47,67 @@ GROUP_LABELS = {
 }
 DOMAIN_LABELS = {"club_full": "Full league seasons", "club_team": "Single-club seasons",
                  "tournament": "International tournaments"}
-# Display face for headings, role names and big numbers; body text keeps Streamlit's Source Sans.
+# Archivo Expanded carries names, role codes and numbers; Rubik carries everything else.
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&display=swap');
-:root {{ --fiq-display: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', sans-serif; }}
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Rubik:wght@400;500;600&display=swap');
+:root {{ --fiq-display: 'Archivo', 'Arial Black', sans-serif;
+  --fiq-body: 'Rubik', 'Segoe UI', sans-serif; }}
+.stApp *:not([data-testid="stIconMaterial"]):not(code):not(pre):not(code *) {{
+  font-family: var(--fiq-body); }}
 .block-container {{ padding-top: 1.2rem; max-width: 1180px; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
-.stApp h1, .stApp h2, .stApp h3 {{ font-family: var(--fiq-display); color: {INK};
-  letter-spacing: 0.01em; text-wrap: balance; }}
-.stApp h1 {{ font-size: 2.9rem; font-weight: 800; line-height: 1; padding-top: 0.2rem; }}
-.stApp h2 {{ font-weight: 700; }}
-.stApp h3 {{ font-size: 1.55rem; font-weight: 700; }}
-section[data-testid="stSidebar"] {{ background: {PITCH_DEEP}; }}
-section[data-testid="stSidebar"] * {{ color: #E8EFE9; }}
-section[data-testid="stSidebar"] a[aria-current="page"] {{ background: rgba(242,194,48,.16); }}
+.stApp h1, .stApp h2, .stApp h3, .stApp h1 *, .stApp h2 *, .stApp h3 * {{
+  font-family: var(--fiq-display); font-stretch: 125%; color: {INK}; text-wrap: balance; }}
+.stApp h1 {{ font-size: 2.4rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; }}
+.stApp h2 {{ font-size: 1.6rem; font-weight: 800; }}
+.stApp h3 {{ font-size: 1.25rem; font-weight: 700; }}
+section[data-testid="stSidebar"] {{ background: {INK}; }}
+section[data-testid="stSidebar"] * {{ color: #E6E9F2; }}
+section[data-testid="stSidebar"] a[aria-current="page"] {{ background: rgba(227,178,60,.18); }}
 .fiq-band {{ display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  flex-wrap: wrap; background: {PITCH}; color: #F1F5EF; border-radius: 6px;
-  padding: 0.55rem 1rem; margin-bottom: 0.4rem; position: relative; overflow: hidden; }}
-.fiq-band::after {{ content: ""; position: absolute; right: -36px; top: 50%; width: 92px;
-  height: 92px; border: 2px solid rgba(241,245,239,.25); border-radius: 50%;
-  transform: translateY(-50%); }}
-.fiq-mark {{ font-family: var(--fiq-display); font-size: 1.5rem; font-weight: 800;
-  letter-spacing: 0.02em; }}
-.fiq-tagline {{ font-size: 0.92rem; opacity: 0.85; padding-right: 3.5rem; }}
-.fiq-card {{ background: #FFFFFF; border: 1px solid {RULE}; border-radius: 6px;
-  padding: 1.1rem 1.25rem; border-top: 6px solid var(--role-color, {PITCH}); }}
-.fiq-card .fiq-who {{ color: {MUTED}; margin: 0; }}
-.fiq-card .fiq-role {{ font-family: var(--fiq-display); font-size: 3rem; font-weight: 800;
-  line-height: 0.95; color: {INK}; margin: 0.15rem 0 0.4rem; }}
-.fiq-card .fiq-desc {{ margin: 0 0 0.9rem; max-width: 60ch; }}
-.fiq-conf {{ display: flex; align-items: baseline; gap: 0.6rem; }}
-.fiq-conf b {{ font-family: var(--fiq-display); font-size: 2.1rem; font-weight: 700;
-  font-variant-numeric: tabular-nums; color: {INK}; }}
-.fiq-bar {{ height: 8px; background: {RULE}; border-radius: 4px; overflow: hidden;
-  margin: 0.25rem 0 0.9rem; }}
-.fiq-bar span {{ display: block; height: 100%; background: var(--role-color, {PITCH}); }}
-.fiq-alt {{ margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }}
-.fiq-alt li {{ display: flex; justify-content: space-between; gap: 1rem;
-  border-top: 1px solid {RULE}; padding-top: 0.25rem; }}
+  flex-wrap: wrap; border-bottom: 3px solid {INK}; padding: 0.2rem 0 0.45rem;
+  margin-bottom: 0.6rem; }}
+.fiq-mark {{ font-family: var(--fiq-display) !important; font-stretch: 125%; font-size: 1.45rem;
+  font-weight: 800; color: {INK}; }}
+.fiq-mark i {{ font-style: normal; display: inline-block; width: 0.62em; height: 0.62em;
+  border-radius: 50%; background: {FOIL}; margin-left: 0.2em; vertical-align: 0.05em; }}
+.fiq-tagline {{ font-size: 0.95rem; color: {MUTED}; }}
+.fiq-card {{ position: relative; background: {CARD}; border-radius: 14px; overflow: visible;
+  box-shadow: 0 1px 0 {RULE}, 0 10px 24px -14px rgba(27,31,59,.45); margin: 0.6rem 0 1rem; }}
+.fiq-kit {{ height: 54px; border-radius: 14px 14px 0 0; background:
+  repeating-linear-gradient(115deg, var(--role-color) 0 22px, var(--role-tint) 22px 34px); }}
+.fiq-badge {{ position: absolute; top: 14px; right: 18px; width: 88px; height: 88px;
+  border-radius: 50%; display: grid; place-items: center; transform: rotate(-7deg);
+  background: radial-gradient(circle at 32% 28%, #FFF3C4 0 18%, {FOIL} 46%, #B9861C 100%);
+  box-shadow: 0 6px 12px -4px rgba(27,31,59,.5), inset 0 0 0 4px rgba(255,255,255,.55);
+  animation: fiq-stick 420ms cubic-bezier(.2,.9,.3,1.2) both; }}
+.fiq-badge span {{ font-family: var(--fiq-display) !important; font-stretch: 125%;
+  font-weight: 800; font-size: 1.85rem; color: {INK}; }}
+@keyframes fiq-stick {{ from {{ transform: rotate(8deg) scale(1.35); opacity: 0; }}
+  to {{ transform: rotate(-7deg) scale(1); opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ .fiq-badge {{ animation: none; }} }}
+.fiq-body {{ padding: 0.9rem 1.25rem 1.1rem; display: grid; gap: 0.7rem; }}
+.fiq-name {{ font-family: var(--fiq-display) !important; font-stretch: 125%; font-weight: 800;
+  font-size: 1.55rem; line-height: 1.1; color: {INK}; margin: 0; padding-right: 92px; }}
+.fiq-meta {{ color: {MUTED}; margin: 0.15rem 0 0; font-size: 0.92rem; }}
+.fiq-role {{ display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  border-top: 2px solid {INK}; border-bottom: 2px solid {INK}; padding: 0.45rem 0; }}
+.fiq-role b {{ font-size: 1.15rem; font-weight: 600; color: {INK}; }}
+.fiq-role strong {{ font-family: var(--fiq-display) !important; font-stretch: 125%;
+  font-size: 1.6rem; font-weight: 800; color: {INK}; font-variant-numeric: tabular-nums; }}
+.fiq-role small {{ color: {MUTED}; font-size: 0.85rem; margin-left: 0.25rem; }}
+.fiq-desc {{ margin: 0; color: {INK}; max-width: 60ch; }}
+.fiq-stats {{ display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }}
+.fiq-stats li {{ display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; }}
+.fiq-stats .v {{ font-weight: 600; font-variant-numeric: tabular-nums; color: {INK}; }}
+.fiq-stats .t {{ grid-column: 1 / -1; height: 6px; background: {PAPER}; border-radius: 3px;
+  overflow: hidden; }}
+.fiq-stats .t span {{ display: block; height: 100%; border-radius: 3px; }}
+.fiq-stats .typ {{ grid-column: 1 / -1; color: {MUTED}; font-size: 0.82rem; margin-top: -0.1rem; }}
+.fiq-alt {{ margin: 0; padding: 0; list-style: none; }}
+.fiq-alt li {{ display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0;
+  border-top: 1px dashed {RULE}; }}
 .fiq-alt li span:last-child {{ font-variant-numeric: tabular-nums; color: {MUTED}; }}
 .fiq-muted {{ color: {MUTED}; font-size: 0.9rem; }}
 .fiq-footer {{ color: {MUTED}; font-size: 0.8rem; margin-top: 2rem;
@@ -95,14 +120,14 @@ def _register_plot_style() -> None:
     """One Plotly template for every chart: page fonts, quiet grid, role-aware colours."""
     template = go.layout.Template(pio.templates["plotly_white"])
     template.layout.update(
-        font={"family": "'Source Sans Pro', 'Source Sans 3', sans-serif", "color": INK, "size": 13},
+        font={"family": "Rubik, 'Segoe UI', sans-serif", "color": INK, "size": 13},
         colorway=[INK, ROLE_COLORS["W"], *ROLE_COLORS.values()],
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         xaxis={"gridcolor": RULE, "zerolinecolor": RULE, "linecolor": RULE},
         yaxis={"gridcolor": RULE, "zerolinecolor": RULE, "linecolor": RULE},
         polar={"bgcolor": "rgba(0,0,0,0)", "radialaxis": {"gridcolor": RULE},
                "angularaxis": {"gridcolor": RULE}},
-        hoverlabel={"font": {"family": "'Source Sans Pro', sans-serif"}},
+        hoverlabel={"font": {"family": "Rubik, sans-serif"}},
         legend={"bgcolor": "rgba(0,0,0,0)"})
     pio.templates["footballiq"] = template
     pio.templates.default = "footballiq"
@@ -119,7 +144,7 @@ def setup_page(title: str, page_id: str) -> ApiClient:
     config = load_config()
     start_metrics_server(config.metrics_port)
     PAGE_VIEWS.labels(page_id).inc()
-    st.markdown('<div class="fiq-band"><span class="fiq-mark">FootballIQ</span>'
+    st.markdown('<div class="fiq-band"><span class="fiq-mark">FootballIQ<i></i></span>'
                 '<span class="fiq-tagline">Which role does a player really play?</span></div>',
                 unsafe_allow_html=True)
     st.title(title)
@@ -191,26 +216,58 @@ def player_picker(client: ApiClient, key: str = "picker") -> str | None:
     return choice["player_key"]
 
 
+def _tint(hex_color: str, amount: float = 0.55) -> str:
+    """Mix a hex colour with white; used for the second stripe of the kit band."""
+    rgb = [int(hex_color[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c + (255 - c) * amount):02X}" for c in rgb)
+
+
+def _card_meta(prediction: dict[str, Any]) -> str:
+    """Team, competition and season of the picked player, when the card shows one."""
+    picked = st.session_state.get("player") or {}
+    if not prediction.get("player_key") or picked.get("player_key") != prediction["player_key"]:
+        return "Statistics entered by hand"
+    parts = [picked.get("team_name"), picked.get("competition_name"), picked.get("season_name")]
+    return ", ".join(html.escape(str(x)) for x in parts if x)
+
+
+def _stat_rows(prediction: dict[str, Any], limit: int = 4) -> str:
+    """Card stat rows: the statistics that weighed most, against the role's typical value."""
+    rows = []
+    for item in prediction["explanation"][:limit]:
+        value, median = float(item["value"]), item.get("role_median")
+        scale = max(abs(value), abs(median or 0.0), 1e-9) * 1.25
+        color = SUPPORTS if item["direction"] == "supports" else OPPOSES
+        typical = (f'<span class="typ">Typical {html.escape(prediction["role_label"].lower())}: '
+                   f'{median:.2f}</span>') if median is not None else ""
+        rows.append(f'<li><span>{html.escape(item["label"])}</span><span class="v">{value:.2f}'
+                    f'</span><span class="t"><span style="width:{abs(value) / scale * 100:.0f}%;'
+                    f'background:{color}"></span></span>{typical}</li>')
+    return "".join(rows)
+
+
 def role_card(prediction: dict[str, Any]) -> None:
-    """Headline card: predicted role, confidence bar and the alternative roles."""
+    """The result as a trading card: kit stripe, foil role badge, match score, stat rows."""
     role = prediction["predicted_role"]
     color = ROLE_COLORS.get(role, PITCH)
-    name = prediction.get("player_name")
-    who = f"{html.escape(name)} plays like a" if name else "Most likely role"
-    confidence = float(prediction["confidence"])
+    name = html.escape(prediction.get("player_name") or "Your player")
     alternatives = prediction.get("alternatives") or []
     alt_items = "".join(f"<li><span>{html.escape(a['label'])}</span>"
                         f"<span>{a['probability']:.0%}</span></li>" for a in alternatives)
-    alt_block = (f'<p class="fiq-muted" style="margin:0 0 .2rem">Could also play as</p>'
-                 f'<ul class="fiq-alt">{alt_items}</ul>') if alternatives else ""
+    alt_block = (f'<div><p class="fiq-muted" style="margin:0 0 .15rem">Could also play</p>'
+                 f'<ul class="fiq-alt">{alt_items}</ul></div>') if alternatives else ""
     st.markdown(
-        f'<div class="fiq-card" style="--role-color:{color}">'
-        f'<p class="fiq-who">{who}</p>'
-        f'<p class="fiq-role">{html.escape(prediction["role_label"])}</p>'
+        f'<div class="fiq-card" style="--role-color:{color};--role-tint:{_tint(color)}">'
+        f'<div class="fiq-kit"></div>'
+        f'<div class="fiq-badge" aria-hidden="true"><span>{html.escape(role)}</span></div>'
+        f'<div class="fiq-body">'
+        f'<div><p class="fiq-name">{name}</p><p class="fiq-meta">{_card_meta(prediction)}</p></div>'
+        f'<div class="fiq-role"><b>{html.escape(prediction["role_label"])}</b>'
+        f'<span><strong>{float(prediction["confidence"]):.0%}</strong><small>match</small></span>'
+        f'</div>'
         f'<p class="fiq-desc">{html.escape(prediction["role_description"])}</p>'
-        f'<div class="fiq-conf"><b>{confidence:.0%}</b><span class="fiq-muted">confident</span>'
-        f'</div><div class="fiq-bar"><span style="width:{confidence * 100:.1f}%"></span></div>'
-        f'{alt_block}</div>',
+        f'<ul class="fiq-stats">{_stat_rows(prediction)}</ul>'
+        f'{alt_block}</div></div>',
         unsafe_allow_html=True)
     actual = prediction.get("actual_role")
     if actual:
@@ -319,7 +376,7 @@ def radar_chart(features: list[dict[str, Any]], key: str = "percentile_all",
     labels = [f["label"] for f in features]
     fig = go.Figure(go.Scatterpolar(r=[f[key] for f in features] + [features[0][key]],
                                     theta=labels + [labels[0]], fill="toself", name=name,
-                                    line_color=INK, fillcolor="rgba(20,33,61,0.18)"))
+                                    line_color=INK, fillcolor="rgba(27,31,59,0.16)"))
     if compare:
         fig.add_trace(go.Scatterpolar(r=[f[key] for f in compare] + [compare[0][key]],
                                       theta=labels + [labels[0]], fill="toself",

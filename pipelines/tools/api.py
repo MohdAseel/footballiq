@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import os
 import random
+from pathlib import Path
 from typing import Any
 
 import httpx
+import pandas as pd
 
 DEFAULT_API = os.environ.get("API_BASE_URL", "http://backend:8000/api/v1")
-# Several search terms give a varied sample (an empty query returns only the most-used players).
-SEARCH_TERMS = ("a", "e", "i", "o", "u", "n", "r", "l")
+# Every letter is a search term: each search returns its 100 most-used players, so few terms
+# would over-sample regular starters and look like drift to the PSI monitor.
+SEARCH_TERMS = tuple("abcdefghijklmnopqrstuvwxyz")
+PLAYER_TABLE = Path("data/processed/player_features.parquet")
 
 
 class BackendApi:
@@ -34,8 +38,18 @@ class BackendApi:
         response.raise_for_status()
         return response.json()
 
-    def player_keys(self, count: int, seed: int = 42) -> list[str]:
-        """A reproducible random sample of up to ``count`` player keys."""
+    def player_keys(self, count: int, seed: int = 42,
+                    table: Path = PLAYER_TABLE) -> list[str]:
+        """A reproducible random sample of up to ``count`` player keys.
+
+        The sample is drawn uniformly from the feature table when it is available (the tools
+        run inside the pipeline container), so the traffic follows the training distribution.
+        Without the table, keys come from name searches, which favour players with many minutes.
+        """
+        if table.exists():
+            frame = pd.read_parquet(table, columns=["player_key"])
+            sample = frame.sample(n=min(count, len(frame)), random_state=seed)
+            return sample["player_key"].tolist()
         keys: set[str] = set()
         for term in SEARCH_TERMS:
             keys.update(p["player_key"] for p in self.get("/players", query=term,

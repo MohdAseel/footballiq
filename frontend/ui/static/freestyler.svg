@@ -2,16 +2,16 @@
   <title>Footballer doing keepy-uppies</title>
   <style>
     /* One 3.2 s cycle with four touches: foot (0 %), foot (25 %), knee (50 %), head (75 %). */
-    .thigh { transform-origin: 57px 102px; transform: rotate(-90deg); animation: thigh 3.2s infinite; }
-    .shin { transform-origin: 57px 129px; transform: rotate(90deg); animation: shin 3.2s infinite; }
-    .head { transform-origin: 58px 54px; animation: head 3.2s infinite; }
-    .arm-back { transform-origin: 55px 62px; transform: rotate(20deg); animation: arm-back 3.2s infinite; }
-    .arm-front { transform-origin: 58px 62px; transform: rotate(-25deg); animation: arm-front 3.2s infinite; }
-    .ball { transform: translate(79px, 89px); animation: ball 3.2s infinite; }
-    .spin { animation: spin 0.8s linear infinite; }
-    .shadow { transform: translate(79px, 160px) scale(0.8); animation: shadow 3.2s infinite; }
+    .fk-thigh { transform-origin: 57px 102px; transform: rotate(-90deg); animation: fk-thigh 3.2s infinite; }
+    .fk-shin { transform-origin: 57px 129px; transform: rotate(90deg); animation: fk-shin 3.2s infinite; }
+    .fk-head { transform-origin: 58px 54px; animation: fk-head 3.2s infinite; }
+    .fk-arm-back { transform-origin: 55px 62px; transform: rotate(20deg); animation: fk-arm-back 3.2s infinite; }
+    .fk-arm-front { transform-origin: 58px 62px; transform: rotate(-25deg); animation: fk-arm-front 3.2s infinite; }
+    .fk-ball { transform: translate(79px, 89px); animation: fk-ball 3.2s infinite; }
+    .fk-spin { animation: fk-spin 0.8s linear infinite; }
+    .fk-shadow { transform: translate(79px, 160px) scale(0.8); animation: fk-shadow 3.2s infinite; }
 
-    @keyframes thigh {
+    @keyframes fk-thigh {
       0% { transform: rotate(-50deg); } 5% { transform: rotate(-22deg); }
       20% { transform: rotate(-22deg); } 25% { transform: rotate(-50deg); }
       30% { transform: rotate(-35deg); } 44% { transform: rotate(-70deg); }
@@ -19,7 +19,7 @@
       61% { transform: rotate(-5deg); } 75% { transform: rotate(-3deg); }
       92% { transform: rotate(-20deg); } 100% { transform: rotate(-50deg); }
     }
-    @keyframes shin {
+    @keyframes fk-shin {
       0% { transform: rotate(40deg); } 5% { transform: rotate(18deg); }
       20% { transform: rotate(18deg); } 25% { transform: rotate(40deg); }
       30% { transform: rotate(30deg); } 44% { transform: rotate(70deg); }
@@ -27,23 +27,23 @@
       61% { transform: rotate(8deg); } 75% { transform: rotate(5deg); }
       92% { transform: rotate(20deg); } 100% { transform: rotate(40deg); }
     }
-    @keyframes head {
+    @keyframes fk-head {
       0%, 66% { transform: rotate(0deg); } 72% { transform: rotate(-10deg); }
       75% { transform: rotate(-20deg); } 79% { transform: rotate(4deg); }
       85%, 100% { transform: rotate(0deg); }
     }
-    @keyframes arm-back {
+    @keyframes fk-arm-back {
       0% { transform: rotate(20deg); } 12% { transform: rotate(10deg); }
       25% { transform: rotate(20deg); } 50% { transform: rotate(38deg); }
       75% { transform: rotate(30deg); } 100% { transform: rotate(20deg); }
     }
-    @keyframes arm-front {
+    @keyframes fk-arm-front {
       0% { transform: rotate(-25deg); } 25% { transform: rotate(-25deg); }
       50% { transform: rotate(-45deg); } 62% { transform: rotate(-10deg); }
       75% { transform: rotate(-35deg); } 100% { transform: rotate(-25deg); }
     }
     /* Rising segments ease out, falling segments ease in: a believable parabola. */
-    @keyframes ball {
+    @keyframes fk-ball {
       0% { transform: translate(86px, 132px); animation-timing-function: cubic-bezier(.33,.66,.66,1); }
       12.5% { transform: translate(86px, 84px); animation-timing-function: cubic-bezier(.33,0,.66,.33); }
       25% { transform: translate(86px, 132px); animation-timing-function: cubic-bezier(.33,.66,.66,1); }
@@ -54,7 +54,7 @@
       81% { transform: translate(68px, 4px); animation-timing-function: cubic-bezier(.33,0,.66,.33); }
       100% { transform: translate(86px, 132px); }
     }
-    @keyframes shadow {
+    @keyframes fk-shadow {
       0% { transform: translate(86px, 160px) scale(1); animation-timing-function: cubic-bezier(.33,.66,.66,1); }
       12.5% { transform: translate(86px, 160px) scale(0.7); animation-timing-function: cubic-bezier(.33,0,.66,.33); }
       25% { transform: translate(86px, 160px) scale(1); animation-timing-function: cubic-bezier(.33,.66,.66,1); }
@@ -65,16 +65,16 @@
       81% { transform: translate(68px, 160px) scale(0.35); animation-timing-function: cubic-bezier(.33,0,.66,.33); }
       100% { transform: translate(86px, 160px) scale(1); }
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    @keyframes fk-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { [class^="fk-"] { animation: none !important; } }
   </style>
 
   <!-- Shadows on the halfway line -->
   <ellipse cx="55" cy="160" rx="17" ry="2.4" fill="#000" opacity="0.28"/>
-  <ellipse class="shadow" cx="0" cy="0" rx="8" ry="2" fill="#000" opacity="0.25"/>
+  <ellipse class="fk-shadow" cx="0" cy="0" rx="8" ry="2" fill="#000" opacity="0.25"/>
 
   <!-- Back arm -->
-  <g class="arm-back" stroke-linecap="round">
+  <g class="fk-arm-back" stroke-linecap="round">
     <line x1="55" y1="62" x2="49" y2="84" stroke="#9A6A45" stroke-width="6.5"/>
     <line x1="55" y1="62" x2="53" y2="71" stroke="#C99A2E" stroke-width="9"/>
   </g>
@@ -95,7 +95,7 @@
   <path d="M46 94 L66 94 L67 111 L58 111 L56.5 105 L55 111 L45 111 Z" fill="#F4F6FA"/>
 
   <!-- Head -->
-  <g class="head">
+  <g class="fk-head">
     <circle cx="59" cy="42" r="11" fill="#B07B52"/>
     <path d="M48 42 Q47 29 60 29 Q71 29 70.5 38 Q63 34.5 56 36.5 Q52.5 38.5 51.5 46 Z" fill="#1B1F3B"/>
     <circle cx="55.5" cy="43" r="2.2" fill="#946243"/>
@@ -104,9 +104,9 @@
   </g>
 
   <!-- Kicking leg: thigh turns at the hip, shin at the knee -->
-  <g class="thigh" stroke-linecap="round">
+  <g class="fk-thigh" stroke-linecap="round">
     <line x1="57" y1="103" x2="57" y2="129" stroke="#B07B52" stroke-width="9"/>
-    <g class="shin">
+    <g class="fk-shin">
       <line x1="57" y1="129" x2="57" y2="151" stroke="#E3B23C" stroke-width="8"/>
       <line x1="53.2" y1="138" x2="60.8" y2="138" stroke="#1B1F3B" stroke-width="1.6"/>
       <rect x="52" y="149" width="18" height="8" rx="4" fill="#FFFFFF"/>
@@ -115,14 +115,14 @@
   </g>
 
   <!-- Front arm -->
-  <g class="arm-front" stroke-linecap="round">
+  <g class="fk-arm-front" stroke-linecap="round">
     <line x1="58" y1="62" x2="66" y2="83" stroke="#B07B52" stroke-width="6.5"/>
     <line x1="58" y1="62" x2="61" y2="71" stroke="#E3B23C" stroke-width="9"/>
   </g>
 
   <!-- Ball -->
-  <g class="ball">
-    <g class="spin">
+  <g class="fk-ball">
+    <g class="fk-spin">
       <circle r="8" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="1.2"/>
       <path d="M0 -3.2 L3 -1 L1.9 2.6 L-1.9 2.6 L-3 -1 Z" fill="#1B1F3B"/>
       <path d="M0 -3.2 L0 -7.8 M3 -1 L7.4 -2.4 M1.9 2.6 L4.6 6.3 M-1.9 2.6 L-4.6 6.3 M-3 -1 L-7.4 -2.4"

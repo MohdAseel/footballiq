@@ -108,3 +108,21 @@ def test_client_drops_unset_filters() -> None:
 
     _client(handler).search_players("ab", 5, domain=None, competition="La Liga", season="")
     assert seen == {"query": "ab", "limit": "5", "competition": "La Liga"}
+
+
+def test_keepy_widget_is_self_contained() -> None:
+    """The mascot game needs no network, and its script survives Streamlit's sanitiser."""
+    import base64
+    import json
+    import re
+
+    from ui.keepy import TAG_LIKE, keepy_html
+
+    page = keepy_html()
+    script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+    assert not TAG_LIKE.search(script)
+    encoded = re.search(r'FIQ_KEEPY_B64 = "([A-Za-z0-9+/=]+)"', script).group(1)
+    assets = json.loads(base64.b64decode(encoded))
+    assert assets["player"].startswith("<svg") and "fk-thigh" in assets["player"]
+    urls = re.findall(r"https?://[^\s\"')]+", page + assets["player"])
+    assert set(urls) <= {"http://www.w3.org/2000/svg"}

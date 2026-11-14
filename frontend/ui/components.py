@@ -12,6 +12,7 @@ import streamlit as st
 
 from ui.api_client import ApiClient, ApiError
 from ui.config import load_config
+from ui.keepy import sidebar_mascot
 from ui.metrics import PAGE_VIEWS, UI_ERRORS, start_metrics_server
 
 # Design tokens: a football sticker album. Indigo ink on a cool album page, white cards,
@@ -125,13 +126,6 @@ section[data-testid="stSidebar"] > div:first-child {{ background: radial-gradien
   no-repeat; }}
 section[data-testid="stSidebar"] > div:first-child::after {{ content: ""; position: absolute;
   left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.07); }}
-/* Mascot: a footballer doing keepy-uppies in the sidebar's centre circle (animated SVG file). */
-section[data-testid="stSidebar"] > div:first-child::before {{ content: ""; position: absolute;
-  left: 50%; bottom: 2px; width: 128px; height: 176px; translate: -50% 0; z-index: 0;
-  background: url("{STATIC_URL}/freestyler.svg") center bottom / contain no-repeat;
-  pointer-events: none; }}
-@media (max-height: 700px) {{
-  section[data-testid="stSidebar"] > div:first-child::before {{ display: none; }} }}
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   background: url("{BALL_SVG}") left 1rem center / 1.15rem no-repeat;
   padding-left: 2.6rem !important; }}
@@ -328,6 +322,7 @@ def setup_page(title: str, page_id: str) -> ApiClient:
     start_metrics_server(config.metrics_port)
     PAGE_VIEWS.labels(page_id).inc()
     kickoff_intro()
+    sidebar_mascot()
     st.title(title)
     subtitle = PAGE_SUBTITLES.get(page_id)
     if subtitle:

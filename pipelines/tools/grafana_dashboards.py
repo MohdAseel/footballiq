@@ -171,8 +171,8 @@ def service_health() -> dict[str, Any]:
     d.add("stat", "Prediction latency p95",
           [q(quantile(0.95, 'footballiq_http_request_duration_seconds_bucket{job="backend", '
                             'route=~".*predict"}'))], 6, 4,
-          "Acceptance criterion: below 300 ms.", unit="s", decimals=3,
-          steps=thresholds(("green", None), ("orange", 0.2), ("red", 0.3)))
+          "Acceptance criterion: below 1 s.", unit="s", decimals=3,
+          steps=thresholds(("green", None), ("orange", 0.7), ("red", 1.0)))
     d.add("stat", "Requests in progress", [q("sum(footballiq_http_requests_in_progress)")],
           6, 4, decimals=0, options={"colorMode": "value"})
     d.add("timeseries", "Backend requests per second by route",

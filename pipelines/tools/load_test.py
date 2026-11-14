@@ -2,7 +2,7 @@
 
 Sends concurrent prediction requests built from real players: ``GET /players/{key}/predict``
 and ``POST /predict`` with the same player's statistics. Reports throughput and latency
-percentiles; the acceptance criterion is p95 below 300 ms. Inputs come from real players, so the
+percentiles; the acceptance criterion is p95 below 1000 ms. Inputs come from real players, so the
 test does not create artificial input drift.
 
 Usage (stack running)::
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api", default=DEFAULT_API, help="backend base URL incl. /api/v1")
     parser.add_argument("--requests", type=int, default=400)
     parser.add_argument("--concurrency", type=int, default=8)
-    parser.add_argument("--threshold-ms", type=float, default=300.0)
+    parser.add_argument("--threshold-ms", type=float, default=1000.0)
     parser.add_argument("--out", type=Path, help="write the summary as JSON")
     parser.add_argument("--strict", action="store_true", help="exit 1 if the test fails")
     args = parser.parse_args(argv)

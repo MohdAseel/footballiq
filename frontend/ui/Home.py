@@ -33,7 +33,8 @@ def load_role_profile(_client: ApiClient, role: str) -> dict[str, Any]:
 def existing_player_tab(client: ApiClient) -> None:
     """Pick a player from the database and predict the role."""
     key = player_picker(client, key="finder")
-    if key and st.button("Find this player's role", type="primary", key="predict_existing"):
+    if key and st.button("Find this player's role", type="primary", key="predict_existing",
+                          icon=":material/sports_soccer:"):
         with st.spinner("Analysing the player's statistics..."):
             prediction = call(client.predict_player, key)
         if prediction:
@@ -85,7 +86,8 @@ def manual_tab(client: ApiClient) -> None:
                         widget.slider(f["label"], step=0.01, **kwargs)
                     else:
                         widget.number_input(f["label"], step=0.05, format="%.2f", **kwargs)
-        submitted = st.form_submit_button("Find the role", type="primary")
+        submitted = st.form_submit_button("Find the role", type="primary",
+                                          icon=":material/sports_soccer:")
     if submitted:
         stats = {f["feature"]: float(st.session_state[f"in_{f['feature']}"]) for f in features}
         with st.spinner("Analysing the statistics..."):

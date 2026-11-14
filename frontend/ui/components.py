@@ -141,6 +141,41 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   .fiq-intro {{ display: none; }}
   [data-testid="stSpinnerIcon"], [data-testid="stStatusWidgetRunningIcon"] {{
     animation: none !important; }} }}
+.stApp h3::before {{ content: ""; display: inline-block; width: 0.78em; height: 0.78em;
+  margin-right: 0.45em; vertical-align: -0.04em;
+  background: url("{BALL_SVG}") center / contain no-repeat; }}
+.fiq-empty {{ display: flex; align-items: center; gap: 1.2rem; background: {CARD};
+  border: 1px dashed {RULE}; border-radius: 14px; padding: 1rem 1.3rem; margin: 0.4rem 0; }}
+.fiq-empty b {{ display: block; color: {INK}; font-size: 1.05rem; }}
+.fiq-empty span {{ color: {MUTED}; }}
+.fiq-juggle {{ position: relative; flex: 0 0 52px; height: 64px; }}
+.fiq-juggle::before {{ content: ""; position: absolute; left: 10px; top: 0; width: 32px;
+  height: 32px; background: url("{BALL_SVG}") center / contain no-repeat;
+  animation: fiq-juggle 0.9s cubic-bezier(.5,0,.5,1) infinite alternate; }}
+.fiq-juggle::after {{ content: ""; position: absolute; left: 12px; bottom: 2px; width: 28px;
+  height: 6px; border-radius: 50%; background: rgba(27,31,59,.18);
+  animation: fiq-shadow 0.9s cubic-bezier(.5,0,.5,1) infinite alternate; }}
+@keyframes fiq-juggle {{ from {{ transform: translateY(0) rotate(0deg); }}
+  to {{ transform: translateY(26px) rotate(200deg); }} }}
+@keyframes fiq-shadow {{ from {{ transform: scaleX(0.55); opacity: 0.5; }}
+  to {{ transform: scaleX(1); opacity: 1; }} }}
+.fiq-formation {{ width: 100%; height: auto; display: block; border-radius: 10px; }}
+.fiq-f-player {{ animation: fiq-run 1s cubic-bezier(.2,.8,.3,1) both;
+  animation-delay: var(--d); }}
+@keyframes fiq-run {{ from {{ transform: translate(var(--sx), var(--sy)); opacity: 0; }}
+  25% {{ opacity: 1; }} }}
+.fiq-f-ball {{ transform: translate(var(--bx), var(--by));
+  animation: fiq-pass 0.7s cubic-bezier(.3,.7,.4,1) 1.85s both; }}
+@keyframes fiq-pass {{ from {{ transform: translate(60px, 40px) rotate(-360deg); }}
+  to {{ transform: translate(var(--bx), var(--by)) rotate(0deg); }} }}
+.fiq-f-ring {{ transform-box: fill-box; transform-origin: center; fill: none;
+  stroke: {FOIL}; stroke-width: 0.9; opacity: 0;
+  animation: fiq-ring 1.5s ease-out 2.5s 3; }}
+@keyframes fiq-ring {{ from {{ transform: scale(1); opacity: 0.9; }}
+  to {{ transform: scale(1.9); opacity: 0; }} }}
+@media (prefers-reduced-motion: reduce) {{
+  .fiq-f-player, .fiq-f-ball, .fiq-f-ring, .fiq-juggle::before, .fiq-juggle::after {{
+    animation: none !important; }} }}
 .fiq-sub {{ color: {MUTED}; font-size: 1.05rem; margin: -0.4rem 0 1.1rem; max-width: 70ch; }}
 [data-testid="stMetricValue"] {{ font-family: var(--fiq-display); font-stretch: 125%;
   font-weight: 800; color: {INK}; }}
@@ -314,7 +349,10 @@ def player_picker(client: ApiClient, key: str = "picker") -> str | None:
         if remembered:
             st.caption(f"Selected: {player_label(remembered)}")
             return remembered["player_key"]
-        st.info("Type at least two letters of a player's name or team to start.")
+        st.markdown('<div class="fiq-empty"><div class="fiq-juggle"></div><div>'
+                    '<b>Search for a player to kick off</b><span>Type at least two letters '
+                    'of a name or a team, for example Kanté or Barcelona.</span></div></div>',
+                    unsafe_allow_html=True)
         return None
     if len(query.strip()) < 2:
         st.warning("Please type at least two letters.")
@@ -393,33 +431,56 @@ def role_card(prediction: dict[str, Any]) -> None:
                     f"more like a {prediction['role_label']}.")
 
 
-def formation_chart(prediction: dict[str, Any]) -> go.Figure:
-    """Pitch with every role at its usual spot; dot size = probability, predicted role ringed."""
+def formation_svg(prediction: dict[str, Any]) -> str:
+    """Animated formation: players run out from the centre spot to their usual positions,
+    then the ball is passed to the predicted role. Dot size = probability of that role."""
     predicted = prediction["predicted_role"]
     probs = {p["role"]: float(p["probability"]) for p in prediction["probabilities"]}
-    fig = go.Figure()
+    line = 'stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="0.5" fill="none"'
+    parts = [
+        f'<rect x="-4" y="-4" width="128" height="88" rx="2" fill="{PITCH}"/>',
+        f'<rect x="0" y="0" width="120" height="80" {line}/>',
+        f'<line x1="60" y1="0" x2="60" y2="80" {line}/>',
+        f'<circle cx="60" cy="40" r="10" {line}/>',
+        '<circle cx="60" cy="40" r="0.7" fill="#FFFFFF"/>',
+        f'<rect x="0" y="18" width="18" height="44" {line}/>',
+        f'<rect x="102" y="18" width="18" height="44" {line}/>',
+        f'<rect x="0" y="30" width="6" height="20" {line}/>',
+        f'<rect x="114" y="30" width="6" height="20" {line}/>',
+    ]
+    ball_at = (60.0, 40.0)
+    order = 0
     for role, spots in ROLE_SPOTS.items():
         prob = probs.get(role, 0.0)
+        radius = 3.2 + 3.4 * prob ** 0.5
         is_pick = role == predicted
-        fig.add_trace(go.Scatter(
-            x=[s[0] for s in spots], y=[s[1] for s in spots], mode="markers+text",
-            marker={"size": 24 + 22 * prob ** 0.5, "color": ROLE_COLORS[role],
-                    "line": {"color": HIGHLIGHT if is_pick else "#FFFFFF",
-                             "width": 4 if is_pick else 1.5}},
-            text=[role] * len(spots), textposition="middle center",
-            textfont={"color": "#FFFFFF", "size": 11, "family": "Rubik, sans-serif"},
-            hovertemplate=f"{role}: {prob:.0%}<extra></extra>", showlegend=False))
-    grass = {"type": "rect", "x0": -3, "y0": -3, "x1": 123, "y1": 83, "fillcolor": PITCH,
-             "line": {"width": 0}, "layer": "below"}
-    fig.update_layout(
-        shapes=[grass, *pitch_shapes()], height=340, plot_bgcolor="rgba(0,0,0,0)",
-        margin={"l": 0, "r": 0, "t": 0, "b": 22},
-        xaxis={"range": [-4, 124], "visible": False, "fixedrange": True},
-        yaxis={"range": [-4, 84], "visible": False, "scaleanchor": "x", "fixedrange": True},
-        annotations=[{"x": 124, "y": -4, "yanchor": "top", "xanchor": "right",
-                      "text": "attacking direction →", "showarrow": False,
-                      "font": {"color": MUTED, "size": 11}}])
-    return fig
+        stroke = FOIL if is_pick else "#FFFFFF"
+        for x, y in spots:
+            label = (f'<text x="{x}" y="{y + radius + 3.4:.1f}" font-size="2.7" fill="#FFFFFF" '
+                     f'text-anchor="middle" font-weight="600">{prob:.0%}</text>'
+                     if prob >= 0.05 else "")
+            ring = (f'<circle class="fiq-f-ring" cx="{x}" cy="{y}" r="{radius:.1f}"/>'
+                    if is_pick else "")
+            parts.append(
+                f'<g class="fiq-f-player" style="--sx:{60 - x}px;--sy:{40 - y}px;'
+                f'--d:{order * 0.08:.2f}s"><title>{html.escape(role)}: {prob:.0%}</title>'
+                f'{ring}<circle cx="{x}" cy="{y}" r="{radius:.1f}" fill="{ROLE_COLORS[role]}" '
+                f'stroke="{stroke}" stroke-width="{1.1 if is_pick else 0.45}"/>'
+                f'<text x="{x}" y="{y + 0.95}" font-size="2.6" fill="#FFFFFF" '
+                f'text-anchor="middle" font-weight="700">{html.escape(role)}</text>{label}</g>')
+            order += 1
+            if is_pick and ball_at == (60.0, 40.0):
+                ball_at = (x + radius * 0.8, y + radius * 0.8)
+    parts.append(
+        f'<g class="fiq-f-ball" style="--bx:{ball_at[0]:.1f}px;--by:{ball_at[1]:.1f}px">'
+        f'<image href="{BALL_SVG}" x="-2.1" y="-2.1" width="4.2" height="4.2"/></g>')
+    summary = html.escape(f"Formation: predicted role {prediction['role_label']}, "
+                          f"{float(prediction['confidence']):.0%}")
+    return (f'<svg class="fiq-formation" viewBox="-4 -4 128 88" role="img" '
+            f'aria-label="{summary}" xmlns="http://www.w3.org/2000/svg">{"".join(parts)}'
+            f'</svg><p class="fiq-muted" style="text-align:right;margin:.2rem 0 0;'
+            f'font-size:.8rem">'
+            f'attacking direction →</p>')
 
 
 def probability_chart(prediction: dict[str, Any]) -> go.Figure:
@@ -474,7 +535,7 @@ def show_prediction(prediction: dict[str, Any]) -> None:
         role_card(prediction)
     with right:
         st.subheader("Where the statistics place this player")
-        chart(formation_chart(prediction))
+        st.markdown(formation_svg(prediction), unsafe_allow_html=True)
         chart(probability_chart(prediction))
     st.subheader("Why this role?")
     st.markdown('<p class="fiq-sub">Each bar is one statistic. Green bars point towards '

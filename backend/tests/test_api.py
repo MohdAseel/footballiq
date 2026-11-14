@@ -95,7 +95,7 @@ def test_features_roles_and_profiles(client: TestClient) -> None:
     roles = client.get(f"{API}/roles").json()
     assert {r["role"] for r in roles} == {"AM", "CB", "CF", "CM", "DM", "FB", "W"}
     profile = client.get(f"{API}/roles/cf/profile").json()
-    assert profile["role"] == "CF" and profile["count"] == 12
+    assert profile["role"] == "CF" and profile["count"] == 14   # 12 + 2 tournament seasons
     assert client.get(f"{API}/roles/XX/profile").status_code == 404
 
 
@@ -185,3 +185,57 @@ def test_metrics_endpoint(client: TestClient) -> None:
     assert 'footballiq_http_requests_total{method="GET",route="/api/v1/health",status="200"}' \
         in text
     assert "footballiq_bundle_loaded 1.0" in text
+
+
+def test_search_and_similar_filters(client: TestClient) -> None:
+    body = client.get(f"{API}/players", params={"query": "", "domain": "tournament",
+                                                "limit": 50}).json()
+    assert body["count"] == 2 and all(r["season_name"] == "2022" for r in body["results"])
+    similar = client.get(f"{API}/players/1000-2-27/similar",
+                         params={"k": 5, "competition": "FIFA World Cup"}).json()
+    assert {r["competition_name"] for r in similar["results"]} == {"FIFA World Cup"}
+    options = client.get(f"{API}/filters").json()
+    assert options["domains"] == ["club_full", "tournament"]
+    assert "FIFA World Cup" in options["competitions"]
+
+
+def test_heatmap_grid(client: TestClient) -> None:
+    body = client.get(f"{API}/players/1000-2-27/heatmap").json()
+    assert body["bands"] == 6 and body["lanes"] == 3
+    assert len(body["shares"]) == 6 and all(len(row) == 3 for row in body["shares"])
+    assert abs(sum(sum(row) for row in body["shares"]) - 1) < 1e-6
+    assert client.get(f"{API}/players/9-9-9/heatmap").status_code == 404
+
+
+def test_timeline_has_every_season(client: TestClient) -> None:
+    body = client.get(f"{API}/players/7000-2-27/timeline").json()
+    assert body["player_id"] == 7000 and len(body["seasons"]) == 2
+    assert body["seasons"][0]["probabilities"][0]["role"] == "CF"
+
+
+def test_compare_two_players(client: TestClient) -> None:
+    body = client.get(f"{API}/compare", params={"a": "1000-2-27", "b": "7000-2-27"}).json()
+    assert body["a"]["player"]["role"] == "CB" and body["b"]["player"]["role"] == "CF"
+    assert len(body["differences"]) == 8 and 0 <= body["similarity"] <= 100
+    assert body["probabilities_b"][0]["role"] == "CF"
+    same = client.get(f"{API}/compare", params={"a": "1000-2-27", "b": "1000-2-27"})
+    assert same.status_code == 400
+    bad = client.get(f"{API}/compare", params={"a": "x", "b": "7000-2-27"})
+    assert bad.status_code == 422
+
+
+def test_misfits_lists_out_of_position_players(client: TestClient) -> None:
+    body = client.get(f"{API}/insights/misfits", params={"min_confidence": 0.75}).json()
+    assert body["count"] == 1
+    assert body["results"][0]["player_key"] == "1000-2-27"
+    assert body["results"][0]["predicted_role"] == "DM"
+    none = client.get(f"{API}/insights/misfits", params={"competition": "FIFA World Cup"})
+    assert none.json()["count"] == 0
+    assert client.get(f"{API}/insights/misfits",
+                      params={"min_confidence": 2}).status_code == 422
+
+
+def test_model_card(client: TestClient) -> None:
+    body = client.get(f"{API}/models/2/card").json()
+    assert body["version"] == "2" and body["limitations"] == ["synthetic"]
+    assert client.get(f"{API}/models/1/card").status_code == 404

@@ -17,9 +17,14 @@ from app.schemas import (
     FEATURE_BOUNDS,
     AlertAck,
     AlertmanagerWebhook,
+    CompareResponse,
     DriftReport,
     FeatureInfo,
+    FilterOptions,
     HealthResponse,
+    HeatmapResponse,
+    MisfitsResponse,
+    ModelCard,
     ModelInfo,
     ModelVersionInfo,
     PipelineDag,
@@ -36,6 +41,7 @@ from app.schemas import (
     RunnerStatus,
     SimilarPlayersResponse,
     StageSummary,
+    TimelineResponse,
     TriggerRequest,
     TriggerResponse,
 )
@@ -43,8 +49,12 @@ from app.services.container import Services
 
 router = APIRouter(prefix="/api/v1")
 Svc = Annotated[Services, Depends(get_services)]
-PlayerKey = Annotated[str, Path(min_length=3, max_length=64, pattern=r"^[0-9]+-[0-9]+-[0-9]+$",
+KEY_PATTERN = r"^[0-9]+-[0-9]+-[0-9]+$"
+PlayerKey = Annotated[str, Path(min_length=3, max_length=64, pattern=KEY_PATTERN,
                                  description="player_id-competition_id-season_id")]
+Domain = Annotated[str | None, Query(max_length=40, description="Data domain filter")]
+Competition = Annotated[str | None, Query(max_length=100, description="Competition filter")]
+Season = Annotated[str | None, Query(max_length=20, description="Season filter")]
 
 
 # ----- health ------------------------------------------------------------------------------
@@ -72,9 +82,12 @@ def search_players(
     services: Svc,
     query: Annotated[str, Query(max_length=100, description="Part of a name or team")] = "",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    domain: Domain = None,
+    competition: Competition = None,
+    season: Season = None,
 ) -> dict:
-    """Search players by name or team (accent-insensitive)."""
-    results = services.store.search(query, limit)
+    """Search players by name or team (accent-insensitive), optionally filtered."""
+    results = services.store.search(query, limit, domain, competition, season)
     return {"query": query, "count": len(results), "results": results}
 
 
@@ -105,11 +118,64 @@ def similar_players(
     player_key: PlayerKey,
     k: Annotated[int, Query(ge=1, le=50)] = 10,
     same_role: bool = False,
+    domain: Domain = None,
+    competition: Competition = None,
+    season: Season = None,
 ) -> dict:
-    """Most similar players by statistical profile."""
+    """Most similar players by statistical profile (candidates optionally filtered)."""
     return {"player_key": player_key, "same_role": same_role,
-            "results": services.store.similar(player_key, k, same_role)}
+            "results": services.store.similar(player_key, k, same_role, domain, competition,
+                                              season)}
 
+
+@router.get("/players/{player_key}/heatmap", response_model=HeatmapResponse, tags=["players"])
+def player_heatmap(services: Svc, player_key: PlayerKey) -> dict:
+    """Where on the pitch the player touches the ball (share per zone)."""
+    return services.store.heatmap(player_key)
+
+
+@router.get("/players/{player_key}/timeline", response_model=TimelineResponse,
+            tags=["players"])
+def player_timeline(services: Svc, player_key: PlayerKey) -> dict:
+    """All seasons of the same player with role probabilities, oldest first."""
+    return services.store.timeline(player_key)
+
+
+@router.get("/compare", response_model=CompareResponse, tags=["players"])
+def compare_players(
+    services: Svc,
+    a: Annotated[str, Query(min_length=3, max_length=64, pattern=KEY_PATTERN,
+                            description="First player key")],
+    b: Annotated[str, Query(min_length=3, max_length=64, pattern=KEY_PATTERN,
+                            description="Second player key")],
+) -> dict:
+    """Two players side by side: profiles, role probabilities and biggest differences."""
+    return services.store.compare(a, b)
+
+
+@router.get("/filters", response_model=FilterOptions, tags=["players"])
+def filter_options(services: Svc) -> dict:
+    """Domains, competitions and seasons available for filtering."""
+    return services.store.filters()
+
+
+@router.get("/insights/misfits", response_model=MisfitsResponse, tags=["insights"])
+def misfits(
+    services: Svc,
+    competition: Annotated[str | None, Query(max_length=100)] = None,
+    min_confidence: Annotated[float, Query(ge=0.0, le=1.0)] = 0.6,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> dict:
+    """Players whose statistics point to a different role than the one they were listed in."""
+    results = services.store.misfits(competition, min_confidence, limit)
+    return {"competition": competition, "min_confidence": min_confidence,
+            "count": len(results), "results": results}
+
+
+@router.get("/models/{version}/card", response_model=ModelCard, tags=["models"])
+def model_card(services: Svc, version: Annotated[int, Path(ge=1)]) -> dict:
+    """Model card of a registered version: data, metrics per domain, limitations and bias."""
+    return services.registry.model_card(version)
 
 # ----- predictions -------------------------------------------------------------------------
 @router.post("/predict", response_model=PredictionResponse, tags=["predictions"])

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import tempfile
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from mlflow.exceptions import MlflowException
@@ -61,6 +64,26 @@ class RegistryService:
             "tags": dict(v.tags or {}),
         } for v in found]
         return sorted(result, key=lambda v: int(v["version"]), reverse=True)
+
+    def model_card(self, version: int) -> dict[str, Any]:
+        """Model card logged by the ``register`` stage for ``version``.
+
+        Raises:
+            NotFoundError: unknown version, or a version trained before model cards existed.
+        """
+        try:
+            found = self.client.get_model_version(self.model_name, str(version))
+        except MlflowException as exc:
+            raise NotFoundError(f"Model version {version} does not exist.") from exc
+        run_id = found.run_id or (found.tags or {}).get("train_run_id")
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = self.client.download_artifacts(run_id, "model_card/model_card.json", tmp)
+                card = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (MlflowException, OSError, ValueError, TypeError) as exc:
+            raise NotFoundError(f"Model version {version} has no model card (it was trained "
+                                "before model cards were added).") from exc
+        return {**card, "version": str(version)}
 
     def rollback(self, version: int | None) -> dict[str, Any]:
         """Point ``champion`` at ``version`` (default: the ``previous`` alias).

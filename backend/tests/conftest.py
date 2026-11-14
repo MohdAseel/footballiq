@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.core.errors import BadRequestError, ServiceUnavailableError
+from app.core.errors import BadRequestError, NotFoundError, ServiceUnavailableError
 from app.main import create_app
 from app.services.container import Services
 from pipelines.feature_catalog import FEATURE_GROUPS
@@ -22,7 +22,12 @@ FEATURES = [f for group in FEATURE_GROUPS.values() for f in group]
 
 
 def _players() -> pd.DataFrame:
-    """Synthetic player-seasons, 12 per role, with role-dependent feature levels."""
+    """Synthetic player-seasons, 12 per role, with role-dependent feature levels.
+
+    Players 7000-7001 (CF) also have a tournament season, so timelines have two points.
+    Out-of-fold predictions say CF for every advanced player; CB player 1000 is listed as CB
+    but predicted DM (an out-of-position example).
+    """
     rng = np.random.default_rng(1)
     rows = []
     for r, role in enumerate(ROLES):
@@ -35,14 +40,27 @@ def _players() -> pd.DataFrame:
                           att_third_share=0.1 + r * 0.05, central_share=0.4,
                           avg_shot_distance=30.0 - r * 2, xa_p90=0.05 + r * 0.04)
             pid = 1000 * (r + 1) + i
-            rows.append({"player_key": f"{pid}-2-27", "player_id": pid,
+            zones = {f"zone_share_{z:02d}": 1 / 18 for z in range(18)}
+            probs = {f"prob_{c}": (0.7 if c == role else 0.3 / 6) for c in ROLES}
+            predicted = "DM" if pid == 1000 else role
+            if pid == 1000:
+                probs.update(prob_CB=0.1, prob_DM=0.8)
+            extra = {**zones, **probs, "predicted_role": predicted,
+                     "predicted_confidence": max(probs.values()), "domain": "club_full"}
+            rows.append({**extra, "player_key": f"{pid}-2-27", "player_id": pid,
                          "player_name": f"Player Ö{role}{i}", "team_name": f"Team {i % 4}",
                          "competition_id": 2, "season_id": 27,
                          "competition_name": "Premier League", "season_name": "2015/2016",
                          "minutes": 900.0 + i * 10, "matches": 12, "role": role,
                          "role_share": 0.9, "primary_position": "Center Back",
                          f"minutes_{role}": 900.0, **values})
-    return pd.DataFrame(rows)
+    frame = pd.DataFrame(rows)
+    extra_seasons = frame[frame["player_id"].isin([7000, 7001])].copy()
+    extra_seasons["player_key"] = extra_seasons["player_id"].astype(str) + "-43-106"
+    extra_seasons["competition_id"], extra_seasons["season_id"] = 43, 106
+    extra_seasons["competition_name"], extra_seasons["season_name"] = "FIFA World Cup", "2022"
+    extra_seasons["domain"] = "tournament"
+    return pd.concat([frame, extra_seasons], ignore_index=True)
 
 
 @pytest.fixture(scope="session")
@@ -95,6 +113,13 @@ class FakeRegistry:
         return [{"version": v, "aliases": ["champion"] if v == self.champion_version else [],
                  "status": "READY", "created_at": None, "run_id": f"r{v}",
                  "tags": {"test_macro_f1": "0.8"}} for v in ("2", "1")]
+
+    def model_card(self, version: int) -> dict[str, Any]:
+        if str(version) != "2":
+            raise NotFoundError(f"Model version {version} has no model card.")
+        return {"version": "2", "model": {"family": "logreg"}, "data": {"player_seasons": 84},
+                "metrics": {"test_macro_f1": 0.8, "per_domain": {}},
+                "limitations": ["synthetic"], "biases": []}
 
     def rollback(self, version: int | None) -> dict[str, Any]:
         target = str(version or 1)

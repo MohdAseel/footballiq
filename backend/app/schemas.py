@@ -143,6 +143,95 @@ class SimilarPlayersResponse(BaseModel):
     results: list[SimilarPlayer]
 
 
+class FilterOptions(BaseModel):
+    """Values accepted by the domain, competition and season filters."""
+
+    domains: list[str]
+    competitions: list[str]
+    seasons: list[str]
+
+
+class HeatmapResponse(BaseModel):
+    """Share of a player's touches in each pitch zone (rows = bands from the own goal)."""
+
+    player: PlayerSummary
+    bands: int
+    lanes: int
+    band_length_yards: float
+    lane_width_yards: float
+    shares: list[list[float]] = Field(..., description="bands x lanes, values sum to 1")
+
+
+class TimelinePoint(PlayerSummary):
+    """One season of a player with the model's out-of-fold role probabilities."""
+
+    predicted_role: str | None
+    probabilities: list[RoleProbability]
+
+
+class TimelineResponse(BaseModel):
+    """All seasons of one player in chronological order."""
+
+    player_id: int
+    player_name: str
+    seasons: list[TimelinePoint]
+
+
+class StatDifference(BaseModel):
+    """A statistic on which two players differ, in standard deviations."""
+
+    feature: str
+    label: str
+    group: str
+    value_a: float
+    value_b: float
+    difference_sd: float
+
+
+class CompareResponse(BaseModel):
+    """Two player profiles side by side."""
+
+    a: PlayerProfile
+    b: PlayerProfile
+    probabilities_a: list[RoleProbability]
+    probabilities_b: list[RoleProbability]
+    differences: list[StatDifference]
+    similarity: float = Field(..., ge=0, le=100)
+
+
+class Misfit(PlayerSummary):
+    """A player whose statistics point to a different role than the listed one."""
+
+    predicted_role: str
+    predicted_label: str
+    confidence: float = Field(..., ge=0, le=1)
+
+
+class MisfitsResponse(BaseModel):
+    """Out-of-position insights."""
+
+    competition: str | None
+    min_confidence: float
+    count: int
+    results: list[Misfit]
+
+
+class ModelCard(BaseModel):
+    """Model card of one registered version (data, metrics, limitations, bias)."""
+
+    model_config = ConfigDict(extra="allow", protected_namespaces=())
+
+    version: str
+    created_at: str | None = None
+    model: dict[str, Any]
+    data: dict[str, Any]
+    metrics: dict[str, Any]
+    registry: dict[str, Any] = Field(default_factory=dict)
+    intended_use: str = ""
+    limitations: list[str] = Field(default_factory=list)
+    biases: list[str] = Field(default_factory=list)
+
+
 class FeatureInfo(BaseModel):
     """Description, allowed range and default value of one model feature (for input forms)."""
 

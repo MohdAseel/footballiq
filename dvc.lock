@@ -908,9 +908,9 @@ stages:
       nfiles: 3
     - path: frontend/ui
       hash: md5
-      md5: 6dac158d47835e4ea14702e5587770d5.dir
-      size: 234371
-      nfiles: 18
+      md5: 09cf7c0a02d7fab23b9eeb492d2c54f2.dir
+      size: 243334
+      nfiles: 19
     - path: monitoring
       hash: md5
       md5: 9529385cc20a596577e54ff40e7df98e.dir
@@ -933,7 +933,7 @@ stages:
     outs:
     - path: reports/tests/junit.xml
       hash: md5
-      md5: 20abc542b2196cd51e7795072e77f2cb
+      md5: 070aec141ed57d4be24fbddb0ac6f818
       size: 14629
     - path: reports/tests/summary.json
       hash: md5

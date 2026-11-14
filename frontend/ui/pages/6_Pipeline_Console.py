@@ -88,6 +88,29 @@ def runs_tab(client: ApiClient) -> None:
             st.error(f"{row['started_at']} · {row['stage']}: {row['error']}")
 
 
+def model_card_view(card: dict) -> None:
+    """Data, metrics per domain, limitations and bias of one model version."""
+    model, data, metrics = card.get("model", {}), card.get("data", {}), card.get("metrics", {})
+    cols = st.columns(4)
+    cols[0].metric("Model type", model.get("family") or "—")
+    cols[1].metric("Features", model.get("features") or "—")
+    cols[2].metric("Player-seasons", data.get("player_seasons") or "—")
+    macro = metrics.get("test_macro_f1")
+    cols[3].metric("Test macro-F1", f"{macro:.3f}" if isinstance(macro, float) else "—")
+    per_domain = metrics.get("per_domain") or {}
+    if per_domain:
+        st.dataframe(pd.DataFrame(per_domain).T, width="stretch")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Limitations**")
+        for item in card.get("limitations", []):
+            st.markdown(f"- {item}")
+    with right:
+        st.markdown("**Known bias**")
+        for item in card.get("biases", []):
+            st.markdown(f"- {item}")
+
+
 def models_tab(client: ApiClient) -> None:
     """Served model, version history and rollback."""
     info = call(client.model_info)
@@ -105,6 +128,12 @@ def models_tab(client: ApiClient) -> None:
                                "family": v["tags"].get("model_family")} for v in versions])
         st.dataframe(table[["version", "aliases", "status", "created_at", "macro_f1", "family",
                             "run_id"]], hide_index=True, width="stretch")
+    if versions:
+        st.subheader("Model card")
+        chosen = st.selectbox("Version", [v["version"] for v in versions], key="card_version")
+        card = call(client.model_card, int(chosen))
+        if card:
+            model_card_view(card)
     st.subheader("Rollback")
     st.caption("Serve an earlier model version if the current one misbehaves.")
     target = st.selectbox("Version to serve", ["Previous version"]

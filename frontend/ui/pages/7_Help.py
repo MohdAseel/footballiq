@@ -9,7 +9,8 @@ from ui.components import footer, setup_page
 GUIDE = """
 ### What FootballIQ does
 FootballIQ looks at what a player does on the pitch — shooting, passing, dribbling, defending
-and where he usually is — and tells you which **tactical role** those statistics fit best.
+and where on the pitch that happens — and tells you which **tactical role** those statistics
+fit best.
 
 ### Roles
 | Code | Role | In short |
@@ -28,12 +29,20 @@ and where he usually is — and tells you which **tactical role** those statisti
 2. **Role Finder → Enter statistics:** choose a starting template (for example *Typical
    Winger*), change the numbers you know, press *Find the role*. Every box shows its allowed
    range; values outside it cannot be entered.
-3. **Player Profile:** radar chart and table showing how the player ranks (percentiles).
-4. **Similar Players:** players with the closest statistical profile; compare two players.
-5. **Role Explorer:** the typical numbers of each role and what makes it different.
-6. **Pipeline Console:** for administrators — data pipeline status, errors, model versions,
+3. **Player Profile:** radar chart and table showing how the player ranks (percentiles), a
+   pitch heat map of where the player touches the ball, and how the role changed across
+   seasons.
+4. **Similar Players:** players with the closest statistical profile, optionally limited to a
+   competition, season or type of data; compare two players.
+5. **Compare Players:** any two player-seasons side by side, with the statistics where they
+   differ most.
+6. **Out of Position:** players whose statistics fit a different role from the one they were
+   listed in.
+7. **Role Explorer:** the typical numbers of each role and what makes it different.
+8. **Pipeline Console:** for administrators — data pipeline status, errors, model versions,
    rollback, input drift, retraining (automatic after drift alerts, or started by hand) and
-   live Grafana dashboards (tab *Live dashboards*), plus links to MLflow and Grafana.
+   live Grafana dashboards (tab *Live dashboards*), plus links to MLflow and Grafana. The
+   *Models* tab also shows each version's model card (data, results, limitations).
 
 ### Reading the results
 - **Confidence** is the model's probability for the top role. Below 50% means the player is

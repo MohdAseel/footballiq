@@ -13,6 +13,11 @@ UNREACHABLE = ("The FootballIQ service is not reachable right now. "
                "Please check that it is running and try again in a moment.")
 
 
+def _set(values: dict[str, Any]) -> dict[str, Any]:
+    """Drop unset (``None`` or empty) query parameters."""
+    return {k: v for k, v in values.items() if v not in (None, "")}
+
+
 class ApiError(Exception):
     """User-presentable error raised for any failed backend call."""
 
@@ -60,10 +65,11 @@ class ApiClient:
         """Readiness of the backend and model server."""
         return self._call("ready", "GET", "ready")
 
-    def search_players(self, query: str, limit: int = 25) -> list[dict[str, Any]]:
-        """Players matching ``query``."""
-        return self._call("search_players", "GET", "players",
-                          params={"query": query, "limit": limit})["results"]
+    def search_players(self, query: str, limit: int = 25,
+                       **filters: str | None) -> list[dict[str, Any]]:
+        """Players matching ``query``; optional ``domain``, ``competition``, ``season``."""
+        params = {"query": query, "limit": limit, **_set(filters)}
+        return self._call("search_players", "GET", "players", params=params)["results"]
 
     def player_profile(self, key: str) -> dict[str, Any]:
         """Profile of one player-season."""
@@ -78,10 +84,34 @@ class ApiClient:
         return self._call("predict", "POST", "predict",
                           json={"stats": stats, "player_name": player_name or None})
 
-    def similar(self, key: str, k: int = 10, same_role: bool = False) -> dict[str, Any]:
-        """Players most similar to ``key``."""
-        return self._call("similar", "GET", f"players/{key}/similar",
-                          params={"k": k, "same_role": str(same_role).lower()})
+    def similar(self, key: str, k: int = 10, same_role: bool = False,
+                **filters: str | None) -> dict[str, Any]:
+        """Players most similar to ``key``; candidates optionally filtered."""
+        params = {"k": k, "same_role": str(same_role).lower(), **_set(filters)}
+        return self._call("similar", "GET", f"players/{key}/similar", params=params)
+
+    def heatmap(self, key: str) -> dict[str, Any]:
+        """Touch share per pitch zone of one player-season."""
+        return self._call("heatmap", "GET", f"players/{key}/heatmap")
+
+    def timeline(self, key: str) -> dict[str, Any]:
+        """All seasons of the same player with role probabilities."""
+        return self._call("timeline", "GET", f"players/{key}/timeline")
+
+    def compare(self, key_a: str, key_b: str) -> dict[str, Any]:
+        """Two player-seasons side by side."""
+        return self._call("compare", "GET", "compare", params={"a": key_a, "b": key_b})
+
+    def misfits(self, competition: str | None, min_confidence: float,
+                limit: int) -> dict[str, Any]:
+        """Players whose statistics fit another role than the listed one."""
+        params = {"min_confidence": min_confidence, "limit": limit,
+                  **_set({"competition": competition})}
+        return self._call("misfits", "GET", "insights/misfits", params=params)
+
+    def filters(self) -> dict[str, list[str]]:
+        """Available domains, competitions and seasons."""
+        return self._call("filters", "GET", "filters")
 
     # ----- reference data -----------------------------------------------------------------
     def features(self) -> list[dict[str, Any]]:
@@ -104,6 +134,10 @@ class ApiClient:
     def model_versions(self) -> list[dict[str, Any]]:
         """Registered model versions."""
         return self._call("model_versions", "GET", "models/versions")
+
+    def model_card(self, version: int) -> dict[str, Any]:
+        """Model card of a registered version."""
+        return self._call("model_card", "GET", f"models/{version}/card")
 
     def rollback(self, version: int | None = None) -> dict[str, Any]:
         """Serve an earlier model version."""

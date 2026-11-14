@@ -34,6 +34,13 @@ PREDICTION = {"predicted_role": "CB", "role_label": "Centre-Back", "role_descrip
               "explanation_method": "linear", "model_version": "3", "player_key": "1-2-27",
               "player_name": "Test Player", "actual_role": "CB"}
 
+OTHER = dict(PLAYER, player_key="2-2-27", player_name="Other Player", role="CF",
+             role_label="Centre-Forward")
+PROBS = [{"role": "CB", "label": "Centre-Back", "probability": 0.8},
+         {"role": "CF", "label": "Centre-Forward", "probability": 0.2}]
+PROFILE = {"player": PLAYER, "primary_position": "Center Back", "role_share": 1.0,
+           "role_minutes": {"CB": 900.0}, "features": FEATURE_VALUES}
+
 ROUTES = {
     "/api/v1/ready": {"ready": True, "checks": {}, "detail": {}},
     "/api/v1/features": FEATURES,
@@ -48,11 +55,38 @@ ROUTES = {
                                      {"feature": "avg_x", "label": "Depth", "group": "spatial",
                                       "median": 90.0, "p25": 85.0, "p75": 95.0,
                                       "description": "d"}]},
-    "/api/v1/players": {"query": "x", "count": 1, "results": [PLAYER]},
+    "/api/v1/players": {"query": "x", "count": 2, "results": [PLAYER, OTHER]},
     "/api/v1/players/1-2-27": {"player": PLAYER, "primary_position": "Center Back",
                                "role_share": 1.0, "role_minutes": {"CB": 900.0},
                                "features": FEATURE_VALUES},
     "/api/v1/players/1-2-27/predict": PREDICTION,
+    "/api/v1/players/1-2-27/heatmap": {"player": PLAYER, "bands": 6, "lanes": 3,
+                                       "band_length_yards": 20.0, "lane_width_yards": 26.67,
+                                       "shares": [[1 / 18] * 3 for _ in range(6)]},
+    "/api/v1/players/1-2-27/timeline": {"player_id": 1, "player_name": "Test Player",
+                                        "seasons": [dict(PLAYER, predicted_role="CB",
+                                                         probabilities=PROBS),
+                                                    dict(PLAYER, season_name="2016/2017",
+                                                         predicted_role="CB",
+                                                         probabilities=PROBS)]},
+    "/api/v1/compare": {"a": PROFILE, "b": dict(PROFILE, player=OTHER),
+                        "probabilities_a": PROBS, "probabilities_b": PROBS[::-1],
+                        "differences": [{"feature": "npxg_p90", "label": "Npxg",
+                                         "group": "attacking", "value_a": 0.1,
+                                         "value_b": 0.6, "difference_sd": -1.5}],
+                        "similarity": 61.0},
+    "/api/v1/filters": {"domains": ["club_full", "tournament"],
+                        "competitions": ["Premier League"], "seasons": ["2015/2016"]},
+    "/api/v1/insights/misfits": {"competition": None, "min_confidence": 0.7, "count": 1,
+                                 "results": [dict(PLAYER, predicted_role="DM",
+                                                  predicted_label="Defensive Midfielder",
+                                                  confidence=0.82)]},
+    "/api/v1/models/3/card": {"version": "3", "model": {"family": "logreg", "features": 46},
+                              "data": {"player_seasons": 3075},
+                              "metrics": {"test_macro_f1": 0.81, "per_domain": {
+                                  "tournament": {"rows": 10, "accuracy": 0.8,
+                                                 "macro_f1": 0.7, "top2_accuracy": 0.9}}},
+                              "limitations": ["Men only"], "biases": ["One provider"]},
     "/api/v1/players/1-2-27/similar": {"player_key": "1-2-27", "same_role": False,
                                        "results": [dict(PLAYER, similarity=90.0)]},
     "/api/v1/model/info": {"model_name": "m", "alias": "champion", "version": "3",

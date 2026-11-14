@@ -21,7 +21,12 @@ STATUS_COLORS = {"success": "#A9DFBF", "failed": "#F5B7B1", None: "#E5E8E8"}
 GROUP_LABELS = {
     "attacking": "Attacking", "passing": "Passing", "possession": "Ball carrying",
     "defending": "Defending", "spatial": "Position on the pitch",
+    "progression": "Moving the ball forward", "threat": "Threat created",
+    "network": "Role in the passing network", "zones": "Where touches happen",
+    "pressing": "Pressing", "chance": "Chance creation",
 }
+DOMAIN_LABELS = {"club_full": "Full league seasons", "club_team": "Single-club seasons",
+                 "tournament": "International tournaments"}
 CSS = """
 <style>
 .block-container {padding-top: 1.6rem; max-width: 1200px;}
@@ -56,9 +61,10 @@ def get_client() -> ApiClient:
 
 def footer() -> None:
     """Data attribution shown on every page."""
-    st.markdown('<div class="fiq-footer">Data: StatsBomb Open Data (2015/16 Premier League, '
-                'La Liga, Serie A, Ligue 1). FootballIQ predicts roles from statistics; '
-                'results are estimates, not scouting verdicts.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="fiq-footer">Data: StatsBomb Open Data (men\'s league seasons, '
+                'single-club seasons and international tournaments since 2003). FootballIQ '
+                'predicts roles from statistics; results are estimates, not scouting '
+                'verdicts.</div>', unsafe_allow_html=True)
 
 
 def show_error(error: ApiError) -> None:
@@ -226,3 +232,81 @@ def features_table(features: list[dict[str, Any]]) -> pd.DataFrame:
     frame = pd.DataFrame(features)
     frame["group"] = frame["group"].map(GROUP_LABELS)
     return frame
+
+
+def pitch_shapes() -> list[dict[str, Any]]:
+    """Plotly shapes for a 120 x 80 pitch: outline, halfway line, centre circle, boxes."""
+    line = {"color": "#FFFFFF", "width": 2}
+    shapes = [
+        {"type": "rect", "x0": 0, "y0": 0, "x1": 120, "y1": 80, "line": line},
+        {"type": "line", "x0": 60, "y0": 0, "x1": 60, "y1": 80, "line": line},
+        {"type": "circle", "x0": 50, "y0": 30, "x1": 70, "y1": 50, "line": line},
+        {"type": "rect", "x0": 0, "y0": 18, "x1": 18, "y1": 62, "line": line},
+        {"type": "rect", "x0": 102, "y0": 18, "x1": 120, "y1": 62, "line": line},
+        {"type": "rect", "x0": 0, "y0": 30, "x1": 6, "y1": 50, "line": line},
+        {"type": "rect", "x0": 114, "y0": 30, "x1": 120, "y1": 50, "line": line},
+    ]
+    return [dict(shape, layer="above") for shape in shapes]
+
+
+def pitch_heatmap(heatmap: dict[str, Any]) -> go.Figure:
+    """Touch share per zone drawn on a pitch; the player attacks to the right."""
+    bands, lanes = heatmap["bands"], heatmap["lanes"]
+    band_len, lane_w = heatmap["band_length_yards"], heatmap["lane_width_yards"]
+    # Heatmap z is indexed [y][x]; lane 0 is at y = 0 (the bottom edge of the drawing).
+    z = [[heatmap["shares"][b][lane] * 100 for b in range(bands)] for lane in range(lanes)]
+    fig = go.Figure(go.Heatmap(
+        z=z, x=[band_len * (b + 0.5) for b in range(bands)],
+        y=[lane_w * (lane + 0.5) for lane in range(lanes)],
+        colorscale=[[0, "#0B3D2E"], [0.5, "#5FA777"], [1, "#F4D35E"]],
+        text=[[f"{v:.0f}%" for v in row] for row in z], texttemplate="%{text}",
+        hovertemplate="%{z:.1f}% of touches<extra></extra>",
+        colorbar={"title": "% touches", "ticksuffix": "%"}))
+    fig.update_layout(shapes=pitch_shapes(), height=380,
+                      margin={"l": 10, "r": 10, "t": 30, "b": 10},
+                      xaxis={"range": [-1, 121], "showgrid": False, "zeroline": False,
+                             "showticklabels": False, "title": "attacking direction →"},
+                      yaxis={"range": [-1, 81], "showgrid": False, "zeroline": False,
+                             "showticklabels": False, "scaleanchor": "x"},
+                      plot_bgcolor="#0B3D2E")
+    return fig
+
+
+def timeline_chart(timeline: dict[str, Any]) -> go.Figure:
+    """Stacked area of role probabilities across a player's seasons."""
+    seasons = timeline["seasons"]
+    labels = [f"{s['season_name']} {s['competition_name']}" for s in seasons]
+    roles = sorted({p["role"] for s in seasons for p in s["probabilities"]},
+                   key=list(ROLE_COLORS).index)
+    fig = go.Figure()
+    for role in roles:
+        values = [next((p["probability"] * 100 for p in s["probabilities"]
+                        if p["role"] == role), 0.0) for s in seasons]
+        fig.add_trace(go.Scatter(x=labels, y=values, name=role, mode="lines",
+                                 stackgroup="roles", line={"color": ROLE_COLORS.get(role)},
+                                 hovertemplate=f"{role}: %{{y:.0f}}%<extra></extra>"))
+    fig.update_layout(height=360, yaxis={"range": [0, 100], "ticksuffix": "%",
+                                         "title": "role probability"},
+                      margin={"l": 10, "r": 10, "t": 20, "b": 10}, legend={"orientation": "h"})
+    return fig
+
+
+def probability_bars(probabilities: list[dict[str, Any]], name: str) -> go.Bar:
+    """One horizontal bar trace of role probabilities (for side-by-side comparisons)."""
+    ordered = sorted(probabilities, key=lambda p: list(ROLE_COLORS).index(p["role"]))
+    return go.Bar(x=[p["probability"] * 100 for p in ordered], y=[p["label"] for p in ordered],
+                  orientation="h", name=name, hovertemplate="%{x:.0f}%<extra></extra>")
+
+
+def filter_controls(client: ApiClient, key: str) -> dict[str, str | None]:
+    """Domain, competition and season selectors; returns only the filters that are set."""
+    options = call(client.filters) or {"domains": [], "competitions": [], "seasons": []}
+    cols = st.columns(3)
+    any_value = "Any"
+    domain = cols[0].selectbox("Data type", [any_value] + options["domains"],
+                               format_func=lambda d: DOMAIN_LABELS.get(d, d), key=f"{key}_dom")
+    competition = cols[1].selectbox("Competition", [any_value] + options["competitions"],
+                                    key=f"{key}_comp")
+    season = cols[2].selectbox("Season", [any_value] + options["seasons"], key=f"{key}_season")
+    chosen = {"domain": domain, "competition": competition, "season": season}
+    return {k: (None if v == any_value else v) for k, v in chosen.items()}

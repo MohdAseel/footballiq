@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from ui.components import call, footer, player_picker, radar_chart, setup_page
+from ui.components import call, filter_controls, footer, player_picker, radar_chart, setup_page
 
 RADAR_FEATURES = ["npxg_p90", "key_passes_p90", "passes_att_p90", "progressive_passes_p90",
                   "crosses_p90", "dribbles_att_p90", "tackles_p90", "interceptions_p90",
@@ -22,7 +22,9 @@ def main() -> None:
     cols = st.columns([2, 1])
     k = cols[0].slider("How many players to show", 5, 25, 10)
     same_role = cols[1].toggle("Only the same role", value=False)
-    result = call(client.similar, key, k, same_role)
+    with st.expander("Filter the similar players"):
+        filters = filter_controls(client, "similar")
+    result = call(client.similar, key, k, same_role, **filters)
     if not result:
         footer()
         return

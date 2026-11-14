@@ -13,7 +13,8 @@ from ui.components import dag_dot
 
 UI = Path(__file__).resolve().parents[1] / "ui"
 PAGES = ["Home.py", "pages/1_Player_Profile.py", "pages/2_Similar_Players.py",
-         "pages/3_Role_Explorer.py", "pages/4_Pipeline_Console.py", "pages/5_Help.py"]
+         "pages/3_Compare_Players.py", "pages/4_Out_of_Position.py",
+         "pages/5_Role_Explorer.py", "pages/6_Pipeline_Console.py", "pages/7_Help.py"]
 
 
 def _client(handler) -> ApiClient:
@@ -79,3 +80,31 @@ def test_role_finder_manual_flow() -> None:
     form_submit[0].click().run()
     assert not app.exception
     assert app.session_state["manual_prediction"]["predicted_role"] == "CB"
+
+
+def test_compare_page_flow() -> None:
+    app = AppTest.from_file(str(UI / "pages/3_Compare_Players.py"), default_timeout=30).run()
+    app.text_input(key="cmp_a_query").input("test").run()
+    app.text_input(key="cmp_b_query").input("other").run()
+    app.selectbox(key="cmp_b_choice").select_index(1).run()
+    assert not app.exception
+    assert any("Statistical similarity" in m.label for m in app.metric)
+
+
+def test_profile_shows_heatmap_and_timeline() -> None:
+    app = AppTest.from_file(str(UI / "pages/1_Player_Profile.py"), default_timeout=30).run()
+    app.text_input(key="profile_query").input("test").run()
+    assert not app.exception
+    headers = [h.value for h in app.subheader]
+    assert "Where the player touches the ball" in headers and "Role across seasons" in headers
+
+
+def test_client_drops_unset_filters() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(dict(request.url.params))
+        return httpx.Response(200, json={"results": []})
+
+    _client(handler).search_players("ab", 5, domain=None, competition="La Liga", season="")
+    assert seen == {"query": "ab", "limit": "5", "competition": "La Liga"}

@@ -9,9 +9,11 @@ from ui.components import (
     call,
     features_table,
     footer,
+    pitch_heatmap,
     player_picker,
     radar_chart,
     setup_page,
+    timeline_chart,
 )
 
 RADAR_FEATURES = ["npxg_p90", "shots_p90", "key_passes_p90", "passes_att_p90",
@@ -50,6 +52,22 @@ def main() -> None:
     with right:
         st.subheader("Minutes by role")
         st.bar_chart(profile["role_minutes"], horizontal=True)
+
+    heat_col, time_col = st.columns(2)
+    with heat_col:
+        st.subheader("Where the player touches the ball")
+        heatmap = call(client.heatmap, key)
+        if heatmap:
+            st.plotly_chart(pitch_heatmap(heatmap), width="stretch")
+            st.caption("Share of all touches in each zone. The team attacks to the right.")
+    with time_col:
+        st.subheader("Role across seasons")
+        timeline = call(client.timeline, key)
+        if timeline and len(timeline["seasons"]) > 1 and timeline["seasons"][0]["probabilities"]:
+            st.plotly_chart(timeline_chart(timeline), width="stretch")
+            st.caption("How strongly each season's statistics point to each role.")
+        elif timeline:
+            st.info("Only one season of this player is in the data, so there is no timeline.")
 
     st.subheader("Full statistics")
     table = features_table(profile["features"])

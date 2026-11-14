@@ -34,8 +34,8 @@ ROLE_COLORS = {
 }
 # Where each role stands in a 4-4-2-like shape on a 120 x 80 pitch (attacking to the right).
 ROLE_SPOTS = {
-    "CB": [(18, 30), (18, 50)], "FB": [(30, 10), (30, 70)], "DM": [(42, 40)],
-    "CM": [(58, 40)], "AM": [(77, 40)], "W": [(85, 10), (85, 70)], "CF": [(101, 40)],
+    "CB": [(25, 28), (25, 52)], "FB": [(36, 10), (36, 70)], "DM": [(45, 40)],
+    "CM": [(62, 40)], "AM": [(78, 40)], "W": [(88, 12), (88, 68)], "CF": [(97, 40)],
 }
 STATUS_COLORS = {"success": "#CFE6D6", "failed": "#F2C9C2", None: "#E4E7E2"}
 GROUP_LABELS = {
@@ -53,8 +53,9 @@ CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Rubik:wght@400;500;600&display=swap');
 :root {{ --fiq-display: 'Archivo', 'Arial Black', sans-serif;
   --fiq-body: 'Rubik', 'Segoe UI', sans-serif; }}
-.stApp *:not([data-testid="stIconMaterial"]):not(code):not(pre):not(code *) {{
-  font-family: var(--fiq-body); }}
+.stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button p,
+.stApp [data-testid="stMarkdownContainer"], .stApp [data-baseweb="tab"] p,
+.stApp [data-testid="stCaptionContainer"] {{ font-family: var(--fiq-body); }}
 .block-container {{ padding-top: 1.2rem; max-width: 1180px; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 .stApp h1, .stApp h2, .stApp h3, .stApp h1 *, .stApp h2 *, .stApp h3 * {{
@@ -75,39 +76,44 @@ section[data-testid="stSidebar"] a[aria-current="page"] {{ background: rgba(227,
 .fiq-tagline {{ font-size: 0.95rem; color: {MUTED}; }}
 .fiq-card {{ position: relative; background: {CARD}; border-radius: 14px; overflow: visible;
   box-shadow: 0 1px 0 {RULE}, 0 10px 24px -14px rgba(27,31,59,.45); margin: 0.6rem 0 1rem; }}
-.fiq-kit {{ height: 54px; border-radius: 14px 14px 0 0; background:
+.fiq-card, .fiq-card p, .fiq-card li {{ font-size: 0.95rem; line-height: 1.38; }}
+.fiq-kit {{ height: 46px; border-radius: 14px 14px 0 0; background:
   repeating-linear-gradient(115deg, var(--role-color) 0 22px, var(--role-tint) 22px 34px); }}
-.fiq-badge {{ position: absolute; top: 14px; right: 18px; width: 88px; height: 88px;
+.fiq-badge {{ position: absolute; top: 6px; right: 12px; width: 62px; height: 62px;
   border-radius: 50%; display: grid; place-items: center; transform: rotate(-7deg);
   background: radial-gradient(circle at 32% 28%, #FFF3C4 0 18%, {FOIL} 46%, #B9861C 100%);
   box-shadow: 0 6px 12px -4px rgba(27,31,59,.5), inset 0 0 0 4px rgba(255,255,255,.55);
   animation: fiq-stick 420ms cubic-bezier(.2,.9,.3,1.2) both; }}
 .fiq-badge span {{ font-family: var(--fiq-display) !important; font-stretch: 125%;
-  font-weight: 800; font-size: 1.85rem; color: {INK}; }}
+  font-weight: 800; font-size: 1.3rem; color: {INK}; }}
 @keyframes fiq-stick {{ from {{ transform: rotate(8deg) scale(1.35); opacity: 0; }}
   to {{ transform: rotate(-7deg) scale(1); opacity: 1; }} }}
 @media (prefers-reduced-motion: reduce) {{ .fiq-badge {{ animation: none; }} }}
-.fiq-body {{ padding: 0.9rem 1.25rem 1.1rem; display: grid; gap: 0.7rem; }}
+.fiq-body {{ padding: 0.75rem 1.1rem 1rem; display: grid; gap: 0.65rem; }}
 .fiq-name {{ font-family: var(--fiq-display) !important; font-stretch: 125%; font-weight: 800;
-  font-size: 1.55rem; line-height: 1.1; color: {INK}; margin: 0; padding-right: 92px; }}
-.fiq-meta {{ color: {MUTED}; margin: 0.15rem 0 0; font-size: 0.92rem; }}
-.fiq-role {{ display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  border-top: 2px solid {INK}; border-bottom: 2px solid {INK}; padding: 0.45rem 0; }}
-.fiq-role b {{ font-size: 1.15rem; font-weight: 600; color: {INK}; }}
+  font-size: 1.3rem !important; line-height: 1.15 !important; color: {INK}; margin: 0;
+  padding-right: 64px; }}
+.fiq-meta {{ color: {MUTED}; margin: 0.2rem 0 0; font-size: 0.88rem !important; }}
+.fiq-role {{ border-top: 2px solid {INK}; border-bottom: 2px solid {INK}; padding: 0.4rem 0;
+  display: grid; gap: 0.1rem; }}
+.fiq-role b {{ font-size: 1.05rem; font-weight: 600; color: {INK}; }}
+.fiq-role span {{ white-space: nowrap; }}
 .fiq-role strong {{ font-family: var(--fiq-display) !important; font-stretch: 125%;
   font-size: 1.6rem; font-weight: 800; color: {INK}; font-variant-numeric: tabular-nums; }}
 .fiq-role small {{ color: {MUTED}; font-size: 0.85rem; margin-left: 0.25rem; }}
 .fiq-desc {{ margin: 0; color: {INK}; max-width: 60ch; }}
-.fiq-stats {{ display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }}
-.fiq-stats li {{ display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; }}
+.fiq-card ul.fiq-stats, .fiq-card ul.fiq-alt {{ margin: 0 !important; padding: 0 !important;
+  list-style: none; }}
+.fiq-card ul.fiq-stats li, .fiq-card ul.fiq-alt li {{ margin: 0 !important; padding-left: 0; }}
+.fiq-stats {{ display: grid; gap: 0.55rem; }}
+.fiq-stats li {{ display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; }}
 .fiq-stats .v {{ font-weight: 600; font-variant-numeric: tabular-nums; color: {INK}; }}
 .fiq-stats .t {{ grid-column: 1 / -1; height: 6px; background: {PAPER}; border-radius: 3px;
   overflow: hidden; }}
 .fiq-stats .t span {{ display: block; height: 100%; border-radius: 3px; }}
 .fiq-stats .typ {{ grid-column: 1 / -1; color: {MUTED}; font-size: 0.82rem; margin-top: -0.1rem; }}
-.fiq-alt {{ margin: 0; padding: 0; list-style: none; }}
-.fiq-alt li {{ display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0;
-  border-top: 1px dashed {RULE}; }}
+.fiq-alt li {{ display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.2rem 0 !important; border-top: 1px dashed {RULE}; }}
 .fiq-alt li span:last-child {{ font-variant-numeric: tabular-nums; color: {MUTED}; }}
 .fiq-muted {{ color: {MUTED}; font-size: 0.9rem; }}
 .fiq-footer {{ color: {MUTED}; font-size: 0.8rem; margin-top: 2rem;
@@ -272,11 +278,10 @@ def role_card(prediction: dict[str, Any]) -> None:
     actual = prediction.get("actual_role")
     if actual:
         if actual == role:
-            st.success(f"Matches the role this player actually played most ({actual}).",
-                       icon=":material/check_circle:")
+            st.success(f"Matches the role this player actually played most ({actual}).")
         else:
             st.info(f"Most minutes were actually played as {actual}; the statistics look "
-                    f"more like a {prediction['role_label']}.", icon=":material/swap_horiz:")
+                    f"more like a {prediction['role_label']}.")
 
 
 def formation_chart(prediction: dict[str, Any]) -> go.Figure:
@@ -287,22 +292,24 @@ def formation_chart(prediction: dict[str, Any]) -> go.Figure:
     for role, spots in ROLE_SPOTS.items():
         prob = probs.get(role, 0.0)
         is_pick = role == predicted
-        size = 16 + 54 * prob ** 0.5
         fig.add_trace(go.Scatter(
             x=[s[0] for s in spots], y=[s[1] for s in spots], mode="markers+text",
-            marker={"size": size, "color": ROLE_COLORS[role],
-                    "line": {"color": HIGHLIGHT if is_pick else "#F1F5EF",
-                             "width": 5 if is_pick else 1.5}},
-            text=[f"<b>{role}</b>" + (f" {prob:.0%}" if prob >= 0.05 else "")] * len(spots),
-            textposition="bottom center", textfont={"color": "#F1F5EF", "size": 13},
+            marker={"size": 24 + 22 * prob ** 0.5, "color": ROLE_COLORS[role],
+                    "line": {"color": HIGHLIGHT if is_pick else "#FFFFFF",
+                             "width": 4 if is_pick else 1.5}},
+            text=[role] * len(spots), textposition="middle center",
+            textfont={"color": "#FFFFFF", "size": 11, "family": "Rubik, sans-serif"},
             hovertemplate=f"{role}: {prob:.0%}<extra></extra>", showlegend=False))
+    grass = {"type": "rect", "x0": -3, "y0": -3, "x1": 123, "y1": 83, "fillcolor": PITCH,
+             "line": {"width": 0}, "layer": "below"}
     fig.update_layout(
-        shapes=pitch_shapes(), height=360, plot_bgcolor=PITCH,
-        margin={"l": 6, "r": 6, "t": 6, "b": 6},
-        xaxis={"range": [-2, 122], "visible": False, "fixedrange": True},
+        shapes=[grass, *pitch_shapes()], height=300, plot_bgcolor="rgba(0,0,0,0)",
+        margin={"l": 0, "r": 0, "t": 0, "b": 22},
+        xaxis={"range": [-4, 124], "visible": False, "fixedrange": True},
         yaxis={"range": [-4, 84], "visible": False, "scaleanchor": "x", "fixedrange": True},
-        annotations=[{"x": 118, "y": 82, "text": "attacking →", "showarrow": False,
-                      "font": {"color": "#F1F5EF", "size": 11}, "xanchor": "right"}])
+        annotations=[{"x": 124, "y": -4, "yanchor": "top", "xanchor": "right",
+                      "text": "attacking direction →", "showarrow": False,
+                      "font": {"color": MUTED, "size": 11}}])
     return fig
 
 

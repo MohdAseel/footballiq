@@ -5,14 +5,20 @@ if it is at least as good as the current champion (plus ``min_improvement``); th
 champion keeps the ``previous`` alias, which is what rollback switches back to.
 
 The comparison is fair: the champion is re-scored on the candidate's test set before comparing,
-because its stored score may come from an older, different test split. If the champion cannot
-be re-scored (for example a feature it needs is missing), its stored score is used and the
-report says so.
+because its stored score may come from an older, different test split. Only test players the
+champion never trained on are used (its training run logs their ids); otherwise the champion
+would be scored on players it memorised. When this is impossible (no id list, too few unseen
+players, a missing feature) the stored score is used and the report says why.
+
+The stage also writes the candidate's model card and logs it to its training run.
 """
 
 from __future__ import annotations
 
+import json
+import tempfile
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import mlflow
@@ -26,8 +32,12 @@ from pipelines.common.io import read_json, write_json
 from pipelines.common.logging_utils import get_logger
 from pipelines.common.mlflow_utils import configure_mlflow
 from pipelines.common.stage import stage_run
+from pipelines.model_card import build_model_card, render_markdown
 
 logger = get_logger(__name__)
+
+MIN_UNSEEN_TEST_ROWS = 50
+TRAIN_IDS_ARTIFACT = "split/train_player_ids.json"
 
 
 def decide_promotion(new_score: float, acceptance_passed: bool, champion_score: float | None,
@@ -71,12 +81,36 @@ def rescore_champion(model: Any, test: pd.DataFrame) -> float:
     return float(f1_score(test["role"], output["predicted_role"], average="macro"))
 
 
-def champion_score_on(test: pd.DataFrame, name: str, alias: str,
-                      stored: float | None) -> tuple[float | None, str]:
-    """Champion macro-F1 on the current test set, falling back to the stored score."""
+def unseen_rows(test: pd.DataFrame, train_player_ids: set[int]) -> pd.DataFrame:
+    """Test rows of players that are not in ``train_player_ids``."""
+    return test[~test["player_id"].isin(train_player_ids)]
+
+
+def champion_train_ids(client: MlflowClient, run_id: str | None) -> set[int] | None:
+    """Training player ids logged by the champion's training run (``None`` if unavailable)."""
+    if not run_id:
+        return None
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = client.download_artifacts(run_id, TRAIN_IDS_ARTIFACT, tmp)
+            return set(json.loads(Path(path).read_text(encoding="utf-8"))["player_ids"])
+    except (MlflowException, OSError, ValueError, KeyError) as exc:
+        logger.info("Champion training ids unavailable: %s", exc)
+        return None
+
+
+def champion_score_on(test: pd.DataFrame, name: str, alias: str, stored: float | None,
+                      train_ids: set[int] | None) -> tuple[float | None, str]:
+    """Champion macro-F1 on unseen players of the current test set, else the stored score."""
+    if train_ids is None:
+        return stored, "stored score (champion's training players are unknown)"
+    fresh = unseen_rows(test, train_ids)
+    if len(fresh) < MIN_UNSEEN_TEST_ROWS:
+        return stored, f"stored score (only {len(fresh)} unseen test rows)"
     try:
         model = mlflow.pyfunc.load_model(f"models:/{name}@{alias}")
-        return rescore_champion(model, test), "re-scored on the current test set"
+        score = rescore_champion(model, fresh)
+        return score, f"re-scored on {len(fresh)} test rows it never trained on"
     except (MlflowException, KeyError, OSError, ValueError) as exc:
         logger.warning("Champion could not be re-scored (%s); using its stored score", exc)
         return stored, f"stored score (re-scoring failed: {type(exc).__name__})"
@@ -107,8 +141,9 @@ def main() -> None:
         if champion is not None:
             stored_score = float(champion.tags.get("test_macro_f1", "nan"))
             test = pd.read_parquet(paths.processed / "test.parquet")
-            champion_score, score_source = champion_score_on(test, name, champ_alias,
-                                                             stored_score)
+            run_id = champion.run_id or champion.tags.get("train_run_id")
+            champion_score, score_source = champion_score_on(
+                test, name, champ_alias, stored_score, champion_train_ids(client, run_id))
         same_run = (champion is not None
                     and champion.tags.get("train_run_id") == train_report["run_id"])
         register, promote, reason = decide_promotion(
@@ -146,6 +181,13 @@ def main() -> None:
         report["champion_after"] = (current_champion(client, name, champ_alias).version
                                     if register or champion is not None else None)
         write_json(paths.reports / "register.json", report)
+        card = build_model_card(train_report, metrics,
+                                read_json(paths.reports / "domain_metrics.json"),
+                                read_json(paths.reports / "features.json"), report)
+        write_json(paths.reports / "model_card.json", card)
+        with mlflow.start_run(run_id=train_report["run_id"]):
+            mlflow.log_dict(card, "model_card/model_card.json")
+            mlflow.log_text(render_markdown(card), "model_card/model_card.md")
         stage.log_metric("registered", int(register))
         stage.log_metric("promoted", int(promote))
         stage.log_info("reason", reason)

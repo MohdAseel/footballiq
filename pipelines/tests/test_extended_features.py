@@ -183,3 +183,42 @@ def test_replay_inputs_use_real_rows_of_one_domain(tmp_path) -> None:  # noqa: A
     assert len(rows) == 4 and {name for name, _ in rows} <= {"B", "C"}
     with pytest.raises(ValueError, match="Known domains"):
         replay_inputs(path, "women", ["goals_p90"], count=1, seed=0)
+
+
+def test_gate_scores_champion_only_on_unseen_players() -> None:
+    test = pd.DataFrame({"player_id": [1, 2, 3], "role": ["CB", "CF", "CB"]})
+    assert register.unseen_rows(test, {1, 3})["player_id"].tolist() == [2]
+    score, source = register.champion_score_on(test, "m", "champion", 0.7, None)
+    assert score == 0.7 and "unknown" in source
+    score, source = register.champion_score_on(test, "m", "champion", 0.7, {1})
+    assert score == 0.7 and "only 2 unseen" in source
+
+
+def test_oof_predictions_cover_every_player() -> None:
+    rng = np.random.default_rng(1)
+    roles = ["CB", "CF", "DM"]
+    players = pd.DataFrame({
+        "role": np.repeat(roles, 20), "player_id": np.arange(60),
+        "f1": np.concatenate([rng.normal(i * 3, 0.5, 20) for i in range(3)]),
+        "f2": rng.normal(0, 1, 60)})
+    out = train.oof_predictions("logreg", {"C": 1.0}, 0, False, players, ["f1", "f2"], 3)
+    assert list(out.columns) == ["prob_CB", "prob_CF", "prob_DM", "predicted_role",
+                                 "predicted_confidence"]
+    assert np.allclose(out[["prob_CB", "prob_CF", "prob_DM"]].sum(axis=1), 1.0)
+    assert (out["predicted_role"] == players["role"]).mean() > 0.9
+
+
+def test_model_card_contents_and_markdown() -> None:
+    from pipelines.model_card import build_model_card, render_markdown
+
+    card = build_model_card(
+        {"best_family": "logreg", "best_hyperparameters": {"C": 0.1}, "n_features": 46,
+         "run_id": "r1", "git_commit": "abc", "cv_macro_f1": 0.8, "train_rows": 100},
+        {"macro_f1": 0.81, "top2_accuracy": 0.96, "accuracy": 0.87, "f1_AM": 0.4,
+         "test_rows": 30},
+        {"tournament": {"rows": 10, "accuracy": 0.8, "macro_f1": 0.7, "top2_accuracy": 0.9}},
+        {"rows": 130, "class_counts": {"AM": 5}}, {"registered": True, "version": "4"})
+    assert card["metrics"]["per_role_f1"] == {"AM": 0.4}
+    assert card["registry"]["version"] == "4" and card["limitations"]
+    text = render_markdown(card)
+    assert "| tournament | 10 |" in text and "Known bias" in text

@@ -5,8 +5,8 @@ stages:
     deps:
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/fetch.py
       hash: md5
@@ -170,7 +170,7 @@ stages:
       nfiles: 5281
     - path: reports/fetch.json
       hash: md5
-      md5: 8b957a25edad33c463ed70f1ff1a7e9b
+      md5: 7c26239ff7853d83cb3717394c9afa0d
       size: 1651
   validate_raw:
     cmd: python -m pipelines.validate
@@ -182,21 +182,167 @@ stages:
       nfiles: 5281
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/validate.py
       hash: md5
-      md5: 52bb7bf26dc4316d3f426d5c2f787be6
-      size: 5608
+      md5: 69f1776f99cf6c71983a970233073529
+      size: 8396
     params:
       params.yaml:
+        data.competitions:
+        - competition_name: Premier League
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: La Liga
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Serie A
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Ligue 1
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Indian Super league
+          season_name: 2021/2022
+          domain: club_full
+        - competition_name: Major League Soccer
+          season_name: '2023'
+          domain: club_full
+        - competition_name: Premier League
+          season_name: 2003/2004
+          domain: club_team
+        - competition_name: 1. Bundesliga
+          season_name: 2015/2016
+          domain: club_team
+        - competition_name: 1. Bundesliga
+          season_name: 2023/2024
+          domain: club_team
+        - competition_name: Ligue 1
+          season_name: 2021/2022
+          domain: club_team
+        - competition_name: Ligue 1
+          season_name: 2022/2023
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2004/2005
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2005/2006
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2006/2007
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2007/2008
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2008/2009
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2009/2010
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2010/2011
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2011/2012
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2012/2013
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2013/2014
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2014/2015
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2016/2017
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2017/2018
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2018/2019
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2019/2020
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2020/2021
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2003/2004
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2004/2005
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2006/2007
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2008/2009
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2009/2010
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2010/2011
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2011/2012
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2012/2013
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2013/2014
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2014/2015
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2015/2016
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2016/2017
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2017/2018
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2018/2019
+          domain: club_team
+        - competition_name: FIFA World Cup
+          season_name: '2018'
+          domain: tournament
+        - competition_name: FIFA World Cup
+          season_name: '2022'
+          domain: tournament
+        - competition_name: UEFA Euro
+          season_name: '2020'
+          domain: tournament
+        - competition_name: UEFA Euro
+          season_name: '2024'
+          domain: tournament
+        - competition_name: Copa America
+          season_name: '2024'
+          domain: tournament
+        - competition_name: African Cup of Nations
+          season_name: '2023'
+          domain: tournament
         seed: 42
         validate:
           sample_size: 150
           max_missing_ratio: 0.01
           max_schema_error_ratio: 0.01
     outs:
+    - path: reports/data_cards.json
+      hash: md5
+      md5: 240f9c76d142e987ccda55089b61035a
+      size: 20099
     - path: reports/validation_raw.json
       hash: md5
       md5: 1b6b667fc0ed587d2eb22694a4ebed46
@@ -211,17 +357,21 @@ stages:
       nfiles: 5281
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/event_stats.py
       hash: md5
-      md5: b4dd0286dd841219984e55f610cc8dac
-      size: 9780
+      md5: fd6146b09bd5eebaabf538a9aa47fbe5
+      size: 19182
     - path: pipelines/preprocess_ray.py
       hash: md5
-      md5: 4b3badaeba8fde261e2d411608941ad3
-      size: 7468
+      md5: 5240b074436b5532ce34fdc721c67b29
+      size: 10196
+    - path: pipelines/xt.py
+      hash: md5
+      md5: 4d89e5e306ea2f1ed5ccc185d622434d
+      size: 2452
     - path: reports/validation_raw.json
       hash: md5
       md5: 1b6b667fc0ed587d2eb22694a4ebed46
@@ -232,42 +382,201 @@ stages:
           num_workers: 8
           matches_per_task: 8
           benchmark_matches: 24
+          scaling_matches: 48
           max_failed_ratio: 0.01
     outs:
     - path: data/interim
       hash: md5
-      md5: 75a581436c57e2988ebcca7ca2acfcd3.dir
-      size: 5700795
-      nfiles: 3
+      md5: 6a014e4975bc329dad7135d09cd84aa4.dir
+      size: 11269981
+      nfiles: 4
     - path: reports/preprocess.json
       hash: md5
-      md5: 546c7dc56892e7d5134c6f2aa2ef3fbb
-      size: 482
+      md5: fc1c49d41787b08e12b1350f1b00ce3e
+      size: 686
+    - path: reports/preprocess_scaling.png
+      hash: md5
+      md5: 601a3a16feb3c2057dcda4c547f849d3
+      size: 32785
   features:
     cmd: python -m pipelines.features
     deps:
     - path: data/interim
       hash: md5
-      md5: 75a581436c57e2988ebcca7ca2acfcd3.dir
-      size: 5700795
-      nfiles: 3
+      md5: 6a014e4975bc329dad7135d09cd84aa4.dir
+      size: 11269981
+      nfiles: 4
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
+    - path: pipelines/event_stats.py
+      hash: md5
+      md5: fd6146b09bd5eebaabf538a9aa47fbe5
+      size: 19182
     - path: pipelines/feature_catalog.py
       hash: md5
-      md5: 62fdc921c4c1f586e1784829cd77d1bb
-      size: 5979
+      md5: e513a40ce8e9e696b496a47bddb179fc
+      size: 8118
     - path: pipelines/features.py
       hash: md5
-      md5: 4d13cf703670a703312344c051d70c82
-      size: 8492
+      md5: 302983661bd74f93124640b88c9e0963
+      size: 12560
+    - path: pipelines/xt.py
+      hash: md5
+      md5: 4d89e5e306ea2f1ed5ccc185d622434d
+      size: 2452
     params:
       params.yaml:
+        data.competitions:
+        - competition_name: Premier League
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: La Liga
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Serie A
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Ligue 1
+          season_name: 2015/2016
+          domain: club_full
+        - competition_name: Indian Super league
+          season_name: 2021/2022
+          domain: club_full
+        - competition_name: Major League Soccer
+          season_name: '2023'
+          domain: club_full
+        - competition_name: Premier League
+          season_name: 2003/2004
+          domain: club_team
+        - competition_name: 1. Bundesliga
+          season_name: 2015/2016
+          domain: club_team
+        - competition_name: 1. Bundesliga
+          season_name: 2023/2024
+          domain: club_team
+        - competition_name: Ligue 1
+          season_name: 2021/2022
+          domain: club_team
+        - competition_name: Ligue 1
+          season_name: 2022/2023
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2004/2005
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2005/2006
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2006/2007
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2007/2008
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2008/2009
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2009/2010
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2010/2011
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2011/2012
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2012/2013
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2013/2014
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2014/2015
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2016/2017
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2017/2018
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2018/2019
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2019/2020
+          domain: club_team
+        - competition_name: La Liga
+          season_name: 2020/2021
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2003/2004
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2004/2005
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2006/2007
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2008/2009
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2009/2010
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2010/2011
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2011/2012
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2012/2013
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2013/2014
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2014/2015
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2015/2016
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2016/2017
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2017/2018
+          domain: club_team
+        - competition_name: Champions League
+          season_name: 2018/2019
+          domain: club_team
+        - competition_name: FIFA World Cup
+          season_name: '2018'
+          domain: tournament
+        - competition_name: FIFA World Cup
+          season_name: '2022'
+          domain: tournament
+        - competition_name: UEFA Euro
+          season_name: '2020'
+          domain: tournament
+        - competition_name: UEFA Euro
+          season_name: '2024'
+          domain: tournament
+        - competition_name: Copa America
+          season_name: '2024'
+          domain: tournament
+        - competition_name: African Cup of Nations
+          season_name: '2023'
+          domain: tournament
         features:
           min_minutes: 450
+          min_minutes_by_domain:
+            club_full: 450
+            club_team: 450
+            tournament: 270
           min_role_share: 0.4
           min_class_count: 20
           exclude_roles:
@@ -310,23 +619,23 @@ stages:
     outs:
     - path: data/processed/player_features.parquet
       hash: md5
-      md5: a141b096e38980a09a5f6d63f452137f
-      size: 853166
+      md5: 3d84e6a52ccab8ac6aae89b992bcf497
+      size: 1999170
     - path: reports/features.json
       hash: md5
-      md5: 906de361ff37fa1851b3daf6df80c19c
-      size: 649
+      md5: 05ad2ef18537545285347049db324cb5
+      size: 1196
   eda:
     cmd: python -m pipelines.eda
     deps:
     - path: data/processed/player_features.parquet
       hash: md5
-      md5: a141b096e38980a09a5f6d63f452137f
-      size: 853166
+      md5: 3d84e6a52ccab8ac6aae89b992bcf497
+      size: 1999170
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/eda.py
       hash: md5
@@ -335,24 +644,24 @@ stages:
     outs:
     - path: reports/eda
       hash: md5
-      md5: a7ef3118cc91710c638c47299cd4f161.dir
-      size: 381219
+      md5: fe7375c449bacf298509946a2ba143ec.dir
+      size: 452369
       nfiles: 4
     - path: reports/eda_summary.json
       hash: md5
-      md5: 64c2876f2b37d6e434dbbf6ca84453a9
-      size: 5942
+      md5: 2cfd63dd93e80fcf11fb465d19a11aa5
+      size: 7527
   split:
     cmd: python -m pipelines.split
     deps:
     - path: data/processed/player_features.parquet
       hash: md5
-      md5: a141b096e38980a09a5f6d63f452137f
-      size: 853166
+      md5: 3d84e6a52ccab8ac6aae89b992bcf497
+      size: 1999170
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/split.py
       hash: md5
@@ -366,40 +675,40 @@ stages:
     outs:
     - path: data/processed/test.parquet
       hash: md5
-      md5: dc5e8951f2c0252bf6d31c1834a7724c
-      size: 195376
+      md5: 564e354f33d3d50852753a3ff66d2215
+      size: 439864
     - path: data/processed/train.parquet
       hash: md5
-      md5: da3c92ff072d29926e1cc21974a32e8d
-      size: 684704
+      md5: 53df7e9743d8fd1f71c172ccd0469310
+      size: 1612396
     - path: reports/split.json
       hash: md5
-      md5: 8649fa54415115b211e4e55f8f7db0c8
+      md5: b6e6b2c6cde62b491f130fcf9c457087
       size: 402
   train:
     cmd: python -m pipelines.train
     deps:
     - path: data/processed/player_features.parquet
       hash: md5
-      md5: a141b096e38980a09a5f6d63f452137f
-      size: 853166
+      md5: 3d84e6a52ccab8ac6aae89b992bcf497
+      size: 1999170
     - path: data/processed/test.parquet
       hash: md5
-      md5: dc5e8951f2c0252bf6d31c1834a7724c
-      size: 195376
+      md5: 564e354f33d3d50852753a3ff66d2215
+      size: 439864
     - path: data/processed/train.parquet
       hash: md5
-      md5: da3c92ff072d29926e1cc21974a32e8d
-      size: 684704
+      md5: 53df7e9743d8fd1f71c172ccd0469310
+      size: 1612396
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/feature_catalog.py
       hash: md5
-      md5: 62fdc921c4c1f586e1784829cd77d1bb
-      size: 5979
+      md5: e513a40ce8e9e696b496a47bddb179fc
+      size: 8118
     - path: pipelines/model
       hash: md5
       md5: a6bdb591baf764d0b74048037f3f37bb.dir
@@ -407,8 +716,8 @@ stages:
       nfiles: 3
     - path: pipelines/train.py
       hash: md5
-      md5: 5357825aa8374e036667445d3a43e736
-      size: 15667
+      md5: 560c4a39079f991027583b6730a7b6b7
+      size: 18833
     params:
       params.yaml:
         seed: 42
@@ -420,8 +729,15 @@ stages:
           - possession
           - defending
           - spatial
+          - progression
+          - threat
+          - network
+          - zones
+          - pressing
+          - chance
           selection_metric: macro_f1
           ablation: true
+          calibration: auto
           models:
             logreg:
               C:
@@ -449,48 +765,52 @@ stages:
     outs:
     - path: models/model
       hash: md5
-      md5: 0076ee4e574aa1f8a796a05ae736729a.dir
-      size: 17967499
+      md5: 4095836f5697d5c6c0276eb0c15fa998.dir
+      size: 29490
       nfiles: 12
     - path: models/serving_bundle
       hash: md5
-      md5: 1bbe0dffc88a8ca00ed026096c610c1f.dir
-      size: 912513
+      md5: 17fe75b2eee3af9a675528fb96f4fe0d.dir
+      size: 2081832
       nfiles: 5
     - path: reports/train.json
       hash: md5
-      md5: 571ee2b3e75b5150079ae2602c5b36aa
-      size: 838
+      md5: 2f877e30ca48156af0bee86e222bbbec
+      size: 1171
     - path: reports/train_plots
       hash: md5
-      md5: 62ddff66c5bba9c23332c906116e5766.dir
-      size: 106790
+      md5: d6b368719e56dabbf3a1dac25b003771.dir
+      size: 146350
       nfiles: 2
   evaluate:
     cmd: python -m pipelines.evaluate
     deps:
     - path: data/processed/test.parquet
       hash: md5
-      md5: dc5e8951f2c0252bf6d31c1834a7724c
-      size: 195376
+      md5: 564e354f33d3d50852753a3ff66d2215
+      size: 439864
     - path: models/model
       hash: md5
-      md5: 0076ee4e574aa1f8a796a05ae736729a.dir
-      size: 17967499
+      md5: 4095836f5697d5c6c0276eb0c15fa998.dir
+      size: 29490
       nfiles: 12
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/evaluate.py
       hash: md5
-      md5: cbeb18f974099e94b77777d185c3528d
-      size: 8658
+      md5: 46d2c710cb7b6497550704f58d47e5af
+      size: 11071
+    - path: pipelines/feature_catalog.py
+      hash: md5
+      md5: e513a40ce8e9e696b496a47bddb179fc
+      size: 8118
     - path: reports/train.json
       hash: md5
-      md5: 571ee2b3e75b5150079ae2602c5b36aa
-      size: 838
+      md5: 2f877e30ca48156af0bee86e222bbbec
+      size: 1171
     params:
       params.yaml:
         evaluate:
@@ -499,39 +819,47 @@ stages:
             top2_accuracy: 0.85
         seed: 42
     outs:
+    - path: reports/domain_metrics.json
+      hash: md5
+      md5: 571562269b973aa90df137c80314d811
+      size: 356
     - path: reports/evaluation
       hash: md5
-      md5: e4ea803fcd059bb36dd135c9389cff9a.dir
-      size: 325214
-      nfiles: 9
+      md5: 3bb5eedaaf466d22fb3c38b19ba076f1.dir
+      size: 412433
+      nfiles: 11
     - path: reports/metrics.json
       hash: md5
-      md5: 420ad81b29dfc1186cc7fd4dda29bb1f
-      size: 340
+      md5: 4212c505a8644a4b116f5f86c7c70b64
+      size: 343
   register:
     cmd: python -m pipelines.register
     deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 564e354f33d3d50852753a3ff66d2215
+      size: 439864
     - path: pipelines/common
       hash: md5
-      md5: a1f4be401718e9371107e7640a0363b8.dir
-      size: 18493
+      md5: b93ecf6a77d9f755f48c365094c10bb9.dir
+      size: 19267
       nfiles: 7
     - path: pipelines/register.py
       hash: md5
-      md5: 9accf6889079acf3ce42eff44afc34ee
-      size: 5093
+      md5: 75607531189751626704f4a0dc4d57ff
+      size: 7300
     - path: reports/metrics.json
       hash: md5
-      md5: 420ad81b29dfc1186cc7fd4dda29bb1f
-      size: 340
+      md5: 4212c505a8644a4b116f5f86c7c70b64
+      size: 343
     - path: reports/tests/summary.json
       hash: md5
-      md5: 03ade04d19a5e5d53acb55efa916ac63
+      md5: 7b1f23cbd4439c698b3144286adbeaf2
       size: 129
     - path: reports/train.json
       hash: md5
-      md5: 571ee2b3e75b5150079ae2602c5b36aa
-      size: 838
+      md5: 2f877e30ca48156af0bee86e222bbbec
+      size: 1171
     params:
       params.yaml:
         register:
@@ -542,20 +870,20 @@ stages:
     outs:
     - path: reports/register.json
       hash: md5
-      md5: 4b1233f24d08a5a625a7d508a1b7c547
-      size: 392
+      md5: db1acfcda22cdb1bbcb043ea3d9bf1bb
+      size: 510
   lint_test:
     cmd: python -m pipelines.lint_test
     deps:
     - path: backend/app
       hash: md5
-      md5: 626bb3c4b6426bacadeed609aa17f9e5.dir
-      size: 70018
+      md5: b48cfdd87e5d0a649973b5cf30344f0f.dir
+      size: 70411
       nfiles: 20
     - path: backend/tests
       hash: md5
-      md5: 412264a34c4bed29d174e13937844353.dir
-      size: 25614
+      md5: ac8a7d722188bab33228c98e6e71e0e9.dir
+      size: 25972
       nfiles: 4
     - path: frontend/tests
       hash: md5
@@ -569,29 +897,29 @@ stages:
       nfiles: 12
     - path: monitoring
       hash: md5
-      md5: 0fb20120467034f9440ed24dabe1e5e4.dir
-      size: 89028
+      md5: 9529385cc20a596577e54ff40e7df98e.dir
+      size: 89020
       nfiles: 8
     - path: pipelines
       hash: md5
-      md5: 7a14fc69ceae26df610eabd6f4366b51.dir
-      size: 213689
-      nfiles: 44
+      md5: ef1c90de4a88eddccfad277aa8511fa4.dir
+      size: 257041
+      nfiles: 46
     - path: pyproject.toml
       hash: md5
       md5: 6ea0fd9c01324dc3d1d093e24c729d8e
       size: 1165
     - path: tests
       hash: md5
-      md5: e228f2ce950b564f04a46da24e16e4d3.dir
-      size: 11940
+      md5: 922dc92f1a17fc9eeef347edb813c316.dir
+      size: 11942
       nfiles: 6
     outs:
     - path: reports/tests/junit.xml
       hash: md5
-      md5: 842d4a063b20fcff83fb0668a50605a6
-      size: 11685
+      md5: 6d72c05a070f5ea90ad0e2c3baf64fc6
+      size: 13134
     - path: reports/tests/summary.json
       hash: md5
-      md5: 03ade04d19a5e5d53acb55efa916ac63
+      md5: 7b1f23cbd4439c698b3144286adbeaf2
       size: 129

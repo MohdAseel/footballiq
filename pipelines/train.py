@@ -7,6 +7,10 @@
   costing macro-F1 (``calibration: auto``).
 * Feature-group ablation measures how much each group contributes to performance.
 * The served model uses one thread per request and its explanation latency is measured.
+* Out-of-fold role probabilities for every player (each player scored by a model that never
+  saw that player) go into the serving bundle for the timeline and out-of-position insights.
+* The training player ids are logged, so a later registry gate can re-score this model only
+  on players it never saw.
 * The parent run records params, CV metrics, git commit, dataset hashes, environment, plots,
   the pyfunc model and the serving bundle used by the backend.
 """
@@ -150,6 +154,29 @@ def cross_validate(family: str, hp: dict[str, Any], X: np.ndarray, y: np.ndarray
     return result
 
 
+def oof_predictions(family: str, hp: dict[str, Any], seed: int, calibrate: bool,
+                    players: pd.DataFrame, features: list[str], folds: int) -> pd.DataFrame:
+    """Out-of-fold role probabilities for every player-season (player-grouped folds).
+
+    Returns columns ``prob_<ROLE>``, ``predicted_role`` and ``predicted_confidence`` aligned
+    with ``players``.
+    """
+    X = players[features].to_numpy(dtype=float)
+    y = players["role"].to_numpy()
+    classes = np.unique(y)
+    proba = np.zeros((len(y), len(classes)))
+    splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
+    for train_idx, valid_idx in splitter.split(X, y, players["player_id"].to_numpy()):
+        pipe = make_pipeline(family, hp, seed, calibrate).fit(X[train_idx], y[train_idx])
+        fold_proba = pipe.predict_proba(X[valid_idx])
+        for j, role in enumerate(pipe[-1].classes_):
+            proba[valid_idx, int(np.searchsorted(classes, role))] = fold_proba[:, j]
+    out = pd.DataFrame(proba, columns=[f"prob_{c}" for c in classes], index=players.index)
+    out["predicted_role"] = classes[proba.argmax(axis=1)]
+    out["predicted_confidence"] = proba.max(axis=1)
+    return out
+
+
 def drift_reference(train: pd.DataFrame, features: list[str]) -> dict[str, Any]:
     """Quantile bins and expected proportions per feature, used for PSI drift detection."""
     reference: dict[str, Any] = {}
@@ -265,6 +292,8 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
                            "feature_groups": ",".join(cfg["feature_groups"]),
                            "train_rows": len(train), "classes": ",".join(sorted(set(y)))})
         mlflow.log_text(pip_freeze(), "environment/pip_freeze.txt")
+        mlflow.log_dict({"player_ids": sorted(int(p) for p in set(groups))},
+                        "split/train_player_ids.json")
 
         results: list[dict[str, Any]] = []
         for family, spec in cfg["models"].items():
@@ -351,6 +380,11 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
             "git_commit": commit,
             "train_run_id": parent.info.run_id,
         }
+        oof = oof_predictions(best["family"], best["hp"], seed, calibrated, players, features,
+                              folds)
+        oof_f1 = float(f1_score(players["role"], oof["predicted_role"], average="macro"))
+        mlflow.log_metric("oof_macro_f1_all_players", oof_f1)
+        players = players.join(oof)
         example = train[features].head(5)
         save_pyfunc(bundle, paths.model_dir, example)
         model_info = log_pyfunc(bundle, example)

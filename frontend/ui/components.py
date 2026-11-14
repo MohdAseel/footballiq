@@ -59,7 +59,8 @@ BALL_SVG = (
     "%3Cpath d='M22 87l9 6 9 1-8-9z'/%3E%3Cpath d='M8 34L6 44l4 9 4-12z'/%3E%3C/g%3E%3C/svg%3E"
 )
 # Fonts are bundled in ui/static/fonts and served by Streamlit, so the UI works offline.
-FONT_URL = "app/static/fonts"
+STATIC_URL = "app/static"  # files in ui/static, served by Streamlit static serving
+FONT_URL = f"{STATIC_URL}/fonts"
 # Archivo Expanded carries names, role codes and numbers; Rubik carries everything else.
 CSS = f"""
 <style>
@@ -124,6 +125,13 @@ section[data-testid="stSidebar"] > div:first-child {{ background: radial-gradien
   no-repeat; }}
 section[data-testid="stSidebar"] > div:first-child::after {{ content: ""; position: absolute;
   left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.07); }}
+/* Mascot: a footballer doing keepy-uppies in the sidebar's centre circle (animated SVG file). */
+section[data-testid="stSidebar"] > div:first-child::before {{ content: ""; position: absolute;
+  left: 50%; bottom: 2px; width: 128px; height: 176px; translate: -50% 0; z-index: 0;
+  background: url("{STATIC_URL}/freestyler.svg") center bottom / contain no-repeat;
+  pointer-events: none; }}
+@media (max-height: 700px) {{
+  section[data-testid="stSidebar"] > div:first-child::before {{ display: none; }} }}
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   background: url("{BALL_SVG}") left 1rem center / 1.15rem no-repeat;
   padding-left: 2.6rem !important; }}
@@ -249,8 +257,19 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   padding: 0.2rem 0 !important; border-top: 1px dashed {RULE}; }}
 .fiq-alt li span:last-child {{ font-variant-numeric: tabular-nums; color: {MUTED}; }}
 .fiq-muted {{ color: {MUTED}; font-size: 0.9rem; }}
-.fiq-footer {{ color: {MUTED}; font-size: 0.8rem; margin-top: 2rem;
+.fiq-footer {{ position: relative; color: {MUTED}; font-size: 0.8rem; margin-top: 2rem;
   border-top: 1px solid {RULE}; padding-top: 0.6rem; }}
+/* A ball rolls along the footer line every 14 s. */
+.fiq-footer::before {{ content: ""; position: absolute; top: -15px; left: 0; width: 14px;
+  height: 14px; background: url("{BALL_SVG}") center / contain no-repeat; opacity: 0;
+  animation: fiq-roll 14s linear 3s infinite; }}
+@keyframes fiq-roll {{ 0% {{ left: -2%; rotate: 0deg; opacity: 0; }}
+  2% {{ opacity: 1; }} 30% {{ opacity: 1; }}
+  32% {{ left: 100%; rotate: 1440deg; opacity: 0; }} 100% {{ left: 100%; opacity: 0; }} }}
+/* Faint mowing stripes, like a real pitch. */
+.stApp [data-testid="stMain"] {{ background: repeating-linear-gradient(90deg,
+  rgba(47,125,74,.028) 0 90px, transparent 90px 180px); }}
+@media (prefers-reduced-motion: reduce) {{ .fiq-footer::before {{ animation: none; }} }}
 </style>
 """
 

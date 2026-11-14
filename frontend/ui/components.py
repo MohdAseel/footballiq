@@ -35,7 +35,7 @@ ROLE_COLORS = {
 # Where each role stands in a 4-4-2-like shape on a 120 x 80 pitch (attacking to the right).
 ROLE_SPOTS = {
     "CB": [(25, 28), (25, 52)], "FB": [(36, 10), (36, 70)], "DM": [(45, 40)],
-    "CM": [(62, 40)], "AM": [(78, 40)], "W": [(88, 12), (88, 68)], "CF": [(97, 40)],
+    "CM": [(60, 25), (60, 55)], "AM": [(78, 40)], "W": [(88, 12), (88, 68)], "CF": [(97, 40)],
 }
 STATUS_COLORS = {"success": "#CFE6D6", "failed": "#F2C9C2", None: "#E4E7E2"}
 GROUP_LABELS = {
@@ -65,17 +65,39 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .stApp h3 {{ font-size: 1.25rem; font-weight: 700; }}
 section[data-testid="stSidebar"] {{ background: {INK}; }}
 section[data-testid="stSidebar"] * {{ color: #E6E9F2; }}
-section[data-testid="stSidebar"] a[aria-current="page"] {{ background: rgba(227,178,60,.18); }}
-.fiq-band {{ display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  flex-wrap: wrap; border-bottom: 3px solid {INK}; padding: 0.2rem 0 0.45rem;
-  margin-bottom: 0.6rem; }}
-.fiq-mark {{ font-family: var(--fiq-display) !important; font-stretch: 125%; font-size: 1.45rem;
+section[data-testid="stSidebar"] a[aria-current="page"] {{ background: rgba(255,255,255,.09);
+  box-shadow: inset 3px 0 0 {FOIL}; }}
+section[data-testid="stSidebar"] a:hover {{ background: rgba(255,255,255,.06); }}
+[data-testid="stAlertContainer"] {{ background: {CARD}; border: 1px solid {RULE};
+  border-left: 5px solid {FOIL}; border-radius: 10px; color: {INK}; }}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{
+  border-left-color: {PITCH}; }}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{
+  border-left-color: {OPPOSES}; }}
+[data-testid="stAlertContainer"] p {{ color: {INK}; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
+  content: "FootballIQ"; display: block; font-family: var(--fiq-display); font-stretch: 125%;
+  font-weight: 800; font-size: 1.45rem; color: #FFFFFF; padding: 0.4rem 1rem 0.1rem;
+  order: -2; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::after {{
+  content: "Which role does a player really play?"; display: block; color: #AEB4C8;
+  font-size: 0.85rem; padding: 0 1rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,.12);
+  margin-bottom: 0.6rem; order: -1; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {{ display: flex;
+  flex-direction: column; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] ul {{ order: 1; }}
+.fiq-sub {{ color: {MUTED}; font-size: 1.05rem; margin: -0.4rem 0 1.1rem; max-width: 70ch; }}
+[data-testid="stMetricValue"] {{ font-family: var(--fiq-display); font-stretch: 125%;
   font-weight: 800; color: {INK}; }}
-.fiq-mark i {{ font-style: normal; display: inline-block; width: 0.62em; height: 0.62em;
-  border-radius: 50%; background: {FOIL}; margin-left: 0.2em; vertical-align: 0.05em; }}
-.fiq-tagline {{ font-size: 0.95rem; color: {MUTED}; }}
-.fiq-card {{ position: relative; background: {CARD}; border-radius: 14px; overflow: visible;
-  box-shadow: 0 1px 0 {RULE}, 0 10px 24px -14px rgba(27,31,59,.45); margin: 0.6rem 0 1rem; }}
+[data-testid="stMetricLabel"] p {{ color: {MUTED}; }}
+.fiq-facts {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0; background: {CARD}; border-radius: 14px; margin: 0.4rem 0 1.2rem;
+  box-shadow: 0 1px 0 {RULE}, 0 10px 24px -16px rgba(27,31,59,.45); overflow: hidden; }}
+.fiq-facts div {{ padding: 0.8rem 1.1rem; border-left: 1px solid {RULE}; }}
+.fiq-facts div:first-child {{ border-left: 6px solid var(--role-color, {PITCH}); }}
+.fiq-facts span {{ display: block; color: {MUTED}; font-size: 0.85rem; }}
+.fiq-facts b {{ font-family: var(--fiq-display); font-stretch: 125%; font-weight: 800;
+  font-size: 1.35rem; color: {INK}; }}
 .fiq-card, .fiq-card p, .fiq-card li {{ font-size: 0.95rem; line-height: 1.38; }}
 .fiq-kit {{ height: 46px; border-radius: 14px 14px 0 0; background:
   repeating-linear-gradient(115deg, var(--role-color) 0 22px, var(--role-tint) 22px 34px); }}
@@ -142,6 +164,22 @@ def _register_plot_style() -> None:
 _register_plot_style()
 
 
+PAGE_SUBTITLES = {
+    "role_finder": "Pick a player, or type in statistics, to see the role they fit best "
+                   "and why.",
+    "player_profile": "One player's season at a glance: strengths, touch map and role "
+                      "over time.",
+    "similar_players": "Players whose statistics look most like the one you pick.",
+    "compare_players": "Two players side by side: profile, likely roles and the biggest "
+                       "differences.",
+    "out_of_position": "Players whose statistics point to a different role from the one "
+                       "they played.",
+    "role_explorer": "What a typical player in each role does, per 90 minutes.",
+    "pipeline_console": "Data pipeline runs, model versions, drift and live dashboards.",
+    "help": "How to use FootballIQ and what the numbers mean.",
+}
+
+
 def setup_page(title: str, page_id: str) -> ApiClient:
     """Common page setup: config, styles, metrics, header; returns the API client."""
     st.set_page_config(page_title=f"FootballIQ · {title}",
@@ -150,10 +188,10 @@ def setup_page(title: str, page_id: str) -> ApiClient:
     config = load_config()
     start_metrics_server(config.metrics_port)
     PAGE_VIEWS.labels(page_id).inc()
-    st.markdown('<div class="fiq-band"><span class="fiq-mark">FootballIQ<i></i></span>'
-                '<span class="fiq-tagline">Which role does a player really play?</span></div>',
-                unsafe_allow_html=True)
     st.title(title)
+    subtitle = PAGE_SUBTITLES.get(page_id)
+    if subtitle:
+        st.markdown(f'<p class="fiq-sub">{html.escape(subtitle)}</p>', unsafe_allow_html=True)
     return get_client()
 
 
@@ -162,6 +200,11 @@ def get_client() -> ApiClient:
     """One shared API client per UI process."""
     config = load_config()
     return ApiClient(config.api_base_url, timeout=config.request_timeout)
+
+
+def chart(fig: go.Figure) -> None:
+    """Render a Plotly figure with the FootballIQ template (not Streamlit's chart theme)."""
+    st.plotly_chart(fig, theme=None, width="stretch", config={"displayModeBar": False})
 
 
 def footer() -> None:
@@ -198,8 +241,9 @@ def player_label(player: dict[str, Any]) -> str:
 
 def player_picker(client: ApiClient, key: str = "picker") -> str | None:
     """Search box + result list; remembers the chosen player across pages."""
-    query = st.text_input("Search a player by name or team", key=f"{key}_query",
-                          placeholder="e.g. Kanté, Özil, Juventus", max_chars=60)
+    search_col, choice_col = st.columns([2, 3], vertical_alignment="bottom")
+    query = search_col.text_input("Search a player by name or team", key=f"{key}_query",
+                                  placeholder="e.g. Kanté, Özil, Juventus", max_chars=60)
     if not query.strip():
         remembered = st.session_state.get("player")
         if remembered:
@@ -216,8 +260,8 @@ def player_picker(client: ApiClient, key: str = "picker") -> str | None:
     if not results:
         st.warning("No player found. Check the spelling or try the team name.")
         return None
-    choice = st.selectbox("Choose the player", results, format_func=player_label,
-                          key=f"{key}_choice")
+    choice = choice_col.selectbox("Choose the player", results, format_func=player_label,
+                                  key=f"{key}_choice")
     st.session_state["player"] = choice
     return choice["player_key"]
 
@@ -303,7 +347,7 @@ def formation_chart(prediction: dict[str, Any]) -> go.Figure:
     grass = {"type": "rect", "x0": -3, "y0": -3, "x1": 123, "y1": 83, "fillcolor": PITCH,
              "line": {"width": 0}, "layer": "below"}
     fig.update_layout(
-        shapes=[grass, *pitch_shapes()], height=300, plot_bgcolor="rgba(0,0,0,0)",
+        shapes=[grass, *pitch_shapes()], height=340, plot_bgcolor="rgba(0,0,0,0)",
         margin={"l": 0, "r": 0, "t": 0, "b": 22},
         xaxis={"range": [-4, 124], "visible": False, "fixedrange": True},
         yaxis={"range": [-4, 84], "visible": False, "scaleanchor": "x", "fixedrange": True},
@@ -320,10 +364,12 @@ def probability_chart(prediction: dict[str, Any]) -> go.Figure:
     fig = go.Figure(go.Bar(
         x=[p["probability"] * 100 for p in probs], y=[p["label"] for p in probs],
         orientation="h", marker_color=[ROLE_COLORS.get(p["role"], MUTED) for p in probs],
-        text=[f"{p['probability']:.0%}" for p in probs], textposition="outside",
-        cliponaxis=False, hovertemplate="%{y}: %{x:.0f}%<extra></extra>"))
-    fig.update_layout(height=280, margin={"l": 10, "r": 40, "t": 10, "b": 10},
-                      xaxis={"title": "probability (%)", "range": [0, 105]})
+        text=[f"{p['probability']:.0%}" if p["probability"] >= 0.01 else "" for p in probs],
+        textposition="outside", cliponaxis=False,
+        hovertemplate="%{y}: %{x:.0f}%<extra></extra>"))
+    fig.update_layout(height=250, margin={"l": 10, "r": 44, "t": 6, "b": 6}, bargap=0.35,
+                      xaxis={"visible": False, "range": [0, 108]},
+                      yaxis={"tickfont": {"size": 13}})
     return fig
 
 
@@ -335,8 +381,11 @@ def explanation_chart(prediction: dict[str, Any]) -> go.Figure:
         marker_color=[SUPPORTS if i["contribution"] >= 0 else OPPOSES for i in items],
         hovertext=[f"{i['description']}<br>value {i['value']:.2f}" for i in items],
         hoverinfo="text"))
-    fig.update_layout(height=340, margin={"l": 10, "r": 10, "t": 10, "b": 10},
-                      xaxis={"title": "← points away from this role · points towards it →"})
+    fig.update_layout(height=max(260, 34 * len(items)), bargap=0.3,
+                      margin={"l": 10, "r": 20, "t": 6, "b": 30},
+                      yaxis={"tickfont": {"size": 13}},
+                      xaxis={"title": "influence on the prediction", "zeroline": True,
+                             "zerolinecolor": INK, "zerolinewidth": 1.5})
     return fig
 
 
@@ -354,33 +403,37 @@ def explanation_sentences(prediction: dict[str, Any]) -> list[str]:
 
 
 def show_prediction(prediction: dict[str, Any]) -> None:
-    """Full prediction result: role card beside the pitch, then the reasons."""
-    left, right = st.columns([5, 6], gap="large")
+    """Full result: the card beside the pitch and role odds, then the reasons."""
+    left, right = st.columns([5, 7], gap="large")
     with left:
         role_card(prediction)
     with right:
-        st.plotly_chart(formation_chart(prediction), width="stretch",
-                        config={"displayModeBar": False})
+        st.subheader("Where the statistics place this player")
+        chart(formation_chart(prediction))
+        chart(probability_chart(prediction))
     st.subheader("Why this role?")
-    reasons, chart = st.columns([5, 6], gap="large")
-    with reasons:
-        for sentence in explanation_sentences(prediction):
-            st.markdown(f"- {sentence}")
-    with chart:
-        st.plotly_chart(explanation_chart(prediction), width="stretch",
-                        config={"displayModeBar": False})
-    with st.expander("Every role's probability"):
-        st.plotly_chart(probability_chart(prediction), width="stretch",
-                        config={"displayModeBar": False})
+    st.markdown('<p class="fiq-sub">Each bar is one statistic. Green bars point towards '
+                'the predicted role, red bars away from it; longer bars matter more.</p>',
+                unsafe_allow_html=True)
+    chart(explanation_chart(prediction))
     method = prediction.get("explanation_method")
     st.caption(f"Model version {prediction.get('model_version')}, explanation method: {method}")
+
+
+def wrap_label(text: str, width: int = 14) -> str:
+    """Break a long axis label onto two lines at the space nearest the middle."""
+    if len(text) <= width or " " not in text:
+        return text
+    spaces = [i for i, ch in enumerate(text) if ch == " "]
+    cut = min(spaces, key=lambda i: abs(i - len(text) / 2))
+    return f"{text[:cut]}<br>{text[cut + 1:]}"
 
 
 def radar_chart(features: list[dict[str, Any]], key: str = "percentile_all",
                 name: str = "Player", compare: list[dict[str, Any]] | None = None,
                 compare_name: str = "") -> go.Figure:
     """Percentile radar of a player (optionally against another player)."""
-    labels = [f["label"] for f in features]
+    labels = [wrap_label(f["label"]) for f in features]
     fig = go.Figure(go.Scatterpolar(r=[f[key] for f in features] + [features[0][key]],
                                     theta=labels + [labels[0]], fill="toself", name=name,
                                     line_color=INK, fillcolor="rgba(27,31,59,0.16)"))
@@ -389,8 +442,10 @@ def radar_chart(features: list[dict[str, Any]], key: str = "percentile_all",
                                       theta=labels + [labels[0]], fill="toself",
                                       name=compare_name, line_color=ROLE_COLORS["W"],
                                       fillcolor="rgba(217,70,31,0.18)"))
-    fig.update_layout(polar={"radialaxis": {"range": [0, 100], "ticksuffix": "%"}},
-                      height=430, margin={"l": 40, "r": 40, "t": 30, "b": 30},
+    fig.update_layout(polar={"radialaxis": {"range": [0, 100], "showticklabels": False,
+                                            "ticks": ""},
+                             "angularaxis": {"tickfont": {"size": 12}}},
+                      height=430, margin={"l": 90, "r": 90, "t": 30, "b": 30},
                       showlegend=bool(compare))
     return fig
 
@@ -442,34 +497,60 @@ def pitch_heatmap(heatmap: dict[str, Any]) -> go.Figure:
         y=[lane_w * (lane + 0.5) for lane in range(lanes)],
         colorscale=[[0, PITCH_DEEP], [0.5, "#4F8A5B"], [1, HIGHLIGHT]],
         text=[[f"{v:.0f}%" for v in row] for row in z], texttemplate="%{text}",
-        hovertemplate="%{z:.1f}% of touches<extra></extra>",
-        colorbar={"title": "% touches", "ticksuffix": "%"}))
-    fig.update_layout(shapes=pitch_shapes(), height=380,
-                      margin={"l": 10, "r": 10, "t": 30, "b": 10},
-                      xaxis={"range": [-1, 121], "showgrid": False, "zeroline": False,
-                             "showticklabels": False, "title": "attacking direction →"},
-                      yaxis={"range": [-1, 81], "showgrid": False, "zeroline": False,
-                             "showticklabels": False, "scaleanchor": "x"},
-                      plot_bgcolor=PITCH_DEEP)
+        hovertemplate="%{z:.1f}% of touches<extra></extra>", showscale=False,
+        textfont={"size": 12}))
+    fig.update_layout(shapes=pitch_shapes(), height=300,
+                      margin={"l": 0, "r": 0, "t": 0, "b": 22},
+                      xaxis={"range": [0, 120], "visible": False, "fixedrange": True},
+                      yaxis={"range": [0, 80], "visible": False, "scaleanchor": "x",
+                             "fixedrange": True},
+                      annotations=[{"x": 120, "y": 0, "yanchor": "top", "xanchor": "right",
+                                    "text": "attacking direction →", "showarrow": False,
+                                    "font": {"color": MUTED, "size": 11}}])
     return fig
 
 
+def short_season(season: str) -> str:
+    """``2015/2016`` -> ``15/16``; single-year seasons stay as they are."""
+    if "/" in season:
+        start, end = season.split("/", 1)
+        return f"{start[-2:]}/{end[-2:]}"
+    return season
+
+
 def timeline_chart(timeline: dict[str, Any]) -> go.Figure:
-    """Stacked area of role probabilities across a player's seasons."""
+    """One stacked bar per season: how strongly that season's statistics point to each role."""
     seasons = timeline["seasons"]
-    labels = [f"{s['season_name']} {s['competition_name']}" for s in seasons]
-    roles = sorted({p["role"] for s in seasons for p in s["probabilities"]},
-                   key=list(ROLE_COLORS).index)
+    labels = [f"{short_season(s['season_name'])}<br>{s['competition_name'][:14]}"
+              for s in seasons]
+    roles = [r for r in ROLE_COLORS
+             if any(p["role"] == r and p["probability"] >= 0.02
+                    for s in seasons for p in s["probabilities"])]
     fig = go.Figure()
     for role in roles:
         values = [next((p["probability"] * 100 for p in s["probabilities"]
                         if p["role"] == role), 0.0) for s in seasons]
-        fig.add_trace(go.Scatter(x=labels, y=values, name=role, mode="lines",
-                                 stackgroup="roles", line={"color": ROLE_COLORS.get(role)},
-                                 hovertemplate=f"{role}: %{{y:.0f}}%<extra></extra>"))
-    fig.update_layout(height=360, yaxis={"range": [0, 100], "ticksuffix": "%",
-                                         "title": "role probability"},
-                      margin={"l": 10, "r": 10, "t": 20, "b": 10}, legend={"orientation": "h"})
+        fig.add_trace(go.Bar(x=labels, y=values, name=role, marker_color=ROLE_COLORS[role],
+                             hovertemplate=f"{role}: %{{y:.0f}}%<extra></extra>"))
+    fig.update_layout(barmode="stack", bargap=0.35, height=330, showlegend=True,
+                      yaxis={"range": [0, 100], "ticksuffix": "%"},
+                      xaxis={"tickangle": 0, "tickfont": {"size": 11}},
+                      margin={"l": 10, "r": 10, "t": 10, "b": 10},
+                      legend={"orientation": "h", "y": -0.25, "x": 0})
+    return fig
+
+
+def role_minutes_chart(role_minutes: dict[str, float]) -> go.Figure:
+    """Minutes the player spent in each role, coloured by role."""
+    order = [r for r in ROLE_COLORS if r in role_minutes]
+    fig = go.Figure(go.Bar(
+        x=[role_minutes[r] for r in order][::-1], y=order[::-1], orientation="h",
+        marker_color=[ROLE_COLORS[r] for r in order][::-1],
+        text=[f"{role_minutes[r]:.0f}" for r in order][::-1], textposition="outside",
+        cliponaxis=False, hovertemplate="%{y}: %{x:.0f} minutes<extra></extra>"))
+    fig.update_layout(height=60 + 38 * len(order), bargap=0.35, xaxis={"visible": False},
+                      yaxis={"tickfont": {"size": 13}},
+                      margin={"l": 10, "r": 50, "t": 6, "b": 6})
     return fig
 
 

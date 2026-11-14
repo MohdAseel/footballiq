@@ -5,7 +5,15 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from ui.components import call, filter_controls, footer, player_picker, radar_chart, setup_page
+from ui.components import (
+    call,
+    chart,
+    filter_controls,
+    footer,
+    player_picker,
+    radar_chart,
+    setup_page,
+)
 
 RADAR_FEATURES = ["npxg_p90", "key_passes_p90", "passes_att_p90", "progressive_passes_p90",
                   "crosses_p90", "dribbles_att_p90", "tackles_p90", "interceptions_p90",
@@ -53,9 +61,8 @@ def main() -> None:
     if base and other:
         pick = [f for f in base["features"] if f["feature"] in RADAR_FEATURES]
         pick_other = [f for f in other["features"] if f["feature"] in RADAR_FEATURES]
-        st.plotly_chart(radar_chart(pick, name=base["player"]["player_name"], compare=pick_other,
-                                    compare_name=other["player"]["player_name"]),
-                        width="stretch")
+        chart(radar_chart(pick, name=base["player"]["player_name"], compare=pick_other,
+                          compare_name=other["player"]["player_name"]))
     footer()
 
 

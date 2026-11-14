@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
 from ui.components import (
     GROUP_LABELS,
+    ROLE_COLORS,
     call,
+    chart,
     features_table,
     footer,
     pitch_heatmap,
     player_picker,
     radar_chart,
+    role_minutes_chart,
     setup_page,
     timeline_chart,
 )
@@ -34,11 +39,14 @@ def main() -> None:
         footer()
         return
     player = profile["player"]
-    cols = st.columns(4)
-    cols[0].metric("Role (most minutes)", player["role_label"])
-    cols[1].metric("Minutes", f"{player['minutes']:.0f}")
-    cols[2].metric("Matches", player["matches"])
-    cols[3].metric("Main position", profile.get("primary_position") or "—")
+    facts = [("Role (most minutes)", player["role_label"]),
+             ("Minutes", f"{player['minutes']:.0f}"), ("Matches", str(player["matches"])),
+             ("Main position", profile.get("primary_position") or "Not recorded")]
+    cells = "".join(f"<div><span>{label}</span><b>{html.escape(value)}</b></div>"
+                    for label, value in facts)
+    color = ROLE_COLORS.get(player.get("role", ""), "#2F7D4A")
+    st.markdown(f'<div class="fiq-facts" style="--role-color:{color}">{cells}</div>',
+                unsafe_allow_html=True)
 
     compare = st.radio("Compare percentiles against", ["All players", "Same-role players"],
                        horizontal=True)
@@ -46,25 +54,24 @@ def main() -> None:
     radar = [f for f in profile["features"] if f["feature"] in RADAR_FEATURES]
     left, right = st.columns([3, 2])
     with left:
-        st.plotly_chart(radar_chart(radar, key=key_name, name=player["player_name"]),
-                        width="stretch")
+        chart(radar_chart(radar, key=key_name, name=player["player_name"]))
         st.caption("Each axis shows the percentile: 90% means better than 90% of the group.")
     with right:
         st.subheader("Minutes by role")
-        st.bar_chart(profile["role_minutes"], horizontal=True)
+        chart(role_minutes_chart(profile["role_minutes"]))
 
     heat_col, time_col = st.columns(2)
     with heat_col:
         st.subheader("Where the player touches the ball")
         heatmap = call(client.heatmap, key)
         if heatmap:
-            st.plotly_chart(pitch_heatmap(heatmap), width="stretch")
+            chart(pitch_heatmap(heatmap))
             st.caption("Share of all touches in each zone. The team attacks to the right.")
     with time_col:
         st.subheader("Role across seasons")
         timeline = call(client.timeline, key)
         if timeline and len(timeline["seasons"]) > 1 and timeline["seasons"][0]["probabilities"]:
-            st.plotly_chart(timeline_chart(timeline), width="stretch")
+            chart(timeline_chart(timeline))
             st.caption("How strongly each season's statistics point to each role.")
         elif timeline:
             st.info("Only one season of this player is in the data, so there is no timeline.")

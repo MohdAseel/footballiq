@@ -5,10 +5,11 @@ and links to MLflow / Grafana."""
 from __future__ import annotations
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from ui.api_client import ApiClient
-from ui.components import call, dag_dot, footer, setup_page
+from ui.components import INK, OPPOSES, PITCH, call, chart, dag_dot, footer, setup_page
 from ui.config import load_config
 
 THROUGHPUT_KEYS = {
@@ -16,6 +17,29 @@ THROUGHPUT_KEYS = {
                    "speedup_vs_sequential"],
     "fetch": ["files_per_s", "mb_per_s"],
 }
+# Plain-language names and number formats for the throughput figures.
+THROUGHPUT_LABELS = {
+    "ray_events_per_s": ("Events parsed per second (Ray)", "{:,.0f}"),
+    "ray_files_per_s": ("Match files parsed per second", "{:,.1f}"),
+    "ray_mb_per_s": ("Data parsed per second", "{:,.1f} MB"),
+    "speedup_vs_sequential": ("Speed-up over one worker", "{:,.1f}×"),
+    "files_per_s": ("Files downloaded per second", "{:,.1f}"),
+    "mb_per_s": ("Data downloaded per second", "{:,.1f} MB"),
+}
+
+
+def bar_figure(series: pd.Series, title: str, color: str, threshold: float | None = None
+               ) -> go.Figure:
+    """Horizontal bars in the FootballIQ style, largest at the top."""
+    data = series.sort_values()
+    fig = go.Figure(go.Bar(x=data.to_numpy(), y=data.index, orientation="h",
+                           marker_color=color, hovertemplate="%{y}: %{x:.2f}<extra></extra>"))
+    if threshold is not None:
+        fig.add_vline(x=threshold, line_color=OPPOSES, line_dash="dash",
+                      annotation_text="alert threshold", annotation_position="top")
+    fig.update_layout(height=60 + 26 * len(data), bargap=0.3, xaxis={"title": title},
+                      margin={"l": 10, "r": 20, "t": 24, "b": 10})
+    return fig
 # Grafana dashboards provisioned from monitoring/grafana/dashboards (uid -> title).
 DASHBOARDS = {"Service health": "fiq-service-health", "Model and drift": "fiq-model-drift",
               "Pipeline": "fiq-pipeline"}
@@ -44,18 +68,18 @@ def overview_tab(client: ApiClient) -> None:
                        "successes": "Successes", "failures": "Failures",
                        "last_error": "Last error"})
     st.subheader("Speed and throughput")
-    cols = st.columns(4)
-    i = 0
-    for stage in stages:
-        for metric in THROUGHPUT_KEYS.get(stage["stage"], []):
-            value = stage["metrics"].get(metric)
-            if value is not None:
-                cols[i % 4].metric(f"{stage['stage']} · {metric.replace('_', ' ')}",
-                                   f"{value:,.1f}")
-                i += 1
+    figures = [(THROUGHPUT_LABELS[m], stage["metrics"].get(m)) for stage in stages
+               for m in THROUGHPUT_KEYS.get(stage["stage"], [])]
+    figures = [(label, value) for label, value in figures if value]  # skip 0: nothing new
+    cols = st.columns(3)
+    for i, ((label, fmt), value) in enumerate(figures):
+        cols[i % 3].metric(label, fmt.format(value))
+    st.caption("A rerun downloads only new files, so download speed shows only when "
+               "new data arrived.")
     durations = table.dropna(subset=["last_duration_s"]).set_index("stage")["last_duration_s"]
     if not durations.empty:
-        st.bar_chart(durations, horizontal=True, x_label="seconds")
+        st.markdown("**How long each stage took in its last run**")
+        chart(bar_figure(durations, "seconds", INK))
 
 
 def runs_tab(client: ApiClient) -> None:
@@ -194,7 +218,8 @@ def drift_tab(client: ApiClient) -> None:
             cols[1].metric("Alert threshold", drift["threshold"])
             cols[2].metric("Drifted statistics", len(drift["drifted_features"]))
             psi = pd.Series(drift["psi"]).sort_values(ascending=False).head(12)
-            st.bar_chart(psi, horizontal=True, x_label="PSI")
+            chart(bar_figure(psi, "PSI (higher = live inputs differ more from training)",
+                             PITCH, threshold=float(drift["threshold"])))
         st.caption("When the largest PSI stays above the threshold, Prometheus raises "
                    "FeatureDriftHigh and retraining starts automatically.")
     st.subheader("Pipeline runner")

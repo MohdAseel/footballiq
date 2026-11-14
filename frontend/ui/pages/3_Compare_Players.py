@@ -8,6 +8,7 @@ import streamlit as st
 
 from ui.components import (
     call,
+    chart,
     footer,
     player_label,
     probability_bars,
@@ -65,8 +66,7 @@ def main() -> None:
     chart_col, prob_col = st.columns([3, 2])
     with chart_col:
         if radar_a and len(radar_a) == len(radar_b):
-            st.plotly_chart(radar_chart(radar_a, name=name_a, compare=radar_b,
-                                        compare_name=name_b), width="stretch")
+            chart(radar_chart(radar_a, name=name_a, compare=radar_b, compare_name=name_b))
             st.caption("Percentiles among all players: 90% means better than 90% of players.")
     with prob_col:
         st.subheader("How the model sees them")
@@ -76,7 +76,7 @@ def main() -> None:
             fig.update_layout(barmode="group", height=360, xaxis={"ticksuffix": "%"},
                               margin={"l": 10, "r": 10, "t": 10, "b": 10},
                               legend={"orientation": "h"})
-            st.plotly_chart(fig, width="stretch")
+            chart(fig)
         else:
             st.caption("Role probabilities are not available for this model version.")
 

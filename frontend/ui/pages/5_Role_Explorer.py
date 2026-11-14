@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from ui.api_client import ApiClient
-from ui.components import GROUP_LABELS, ROLE_COLORS, call, footer, setup_page
+from ui.components import GROUP_LABELS, ROLE_COLORS, call, chart, footer, setup_page
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -43,10 +43,10 @@ def main() -> None:
     st.subheader("What makes this role different")
     score = distinctiveness(profiles, role).head(10).iloc[::-1]
     fig = go.Figure(go.Bar(x=score.to_numpy(), y=score.index, orientation="h",
-                           marker_color=ROLE_COLORS.get(role, "#1E5B3B")))
+                           marker_color=ROLE_COLORS.get(role, "#2F7D4A")))
     fig.update_layout(height=360, margin={"l": 10, "r": 10, "t": 10, "b": 10},
                       xaxis={"title": "higher (right) or lower (left) than other roles"})
-    st.plotly_chart(fig, width="stretch")
+    chart(fig)
 
     st.subheader("Typical stat sheet")
     table = pd.DataFrame(profile["features"])

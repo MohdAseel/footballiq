@@ -3,7 +3,10 @@
 * Candidate families (logistic regression, random forest, histogram gradient boosting) and
   hyper-parameter grids come from ``params.yaml``; every combination is a nested MLflow run.
 * The best combination by mean CV macro-F1 is refitted on the full training set.
+* Optional sigmoid calibration of the winner is kept only when it lowers CV log loss without
+  costing macro-F1 (``calibration: auto``).
 * Feature-group ablation measures how much each group contributes to performance.
+* The served model uses one thread per request and its explanation latency is measured.
 * The parent run records params, CV metrics, git commit, dataset hashes, environment, plots,
   the pyfunc model and the serving bundle used by the backend.
 """
@@ -23,6 +26,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import mlflow  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from sklearn.calibration import CalibratedClassifierCV  # noqa: E402
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import (  # noqa: E402
@@ -50,16 +54,23 @@ from pipelines.feature_catalog import (  # noqa: E402
     catalog_payload,
     selected_features,
 )
+from pipelines.model.explain import ContributionExplainer  # noqa: E402
 from pipelines.model.pyfunc import log_pyfunc, save_pyfunc  # noqa: E402
 
 logger = get_logger(__name__)
 
 TRAINING_EXPERIMENT = "footballiq-training"
 DRIFT_BINS = 10
+CALIBRATION_MAX_F1_DROP = 0.005
+LATENCY_SAMPLES = 50
 
 
-def make_pipeline(family: str, hp: dict[str, Any], seed: int) -> Pipeline:
-    """Build ``StandardScaler -> classifier`` for a model family and hyper-parameters."""
+def make_pipeline(family: str, hp: dict[str, Any], seed: int,
+                  calibrate: bool = False) -> Pipeline:
+    """Build ``StandardScaler -> classifier`` for a model family and hyper-parameters.
+
+    With ``calibrate`` the classifier is wrapped in 3-fold sigmoid ``CalibratedClassifierCV``.
+    """
     if family == "logreg":
         model: Any = LogisticRegression(C=hp["C"], max_iter=5000, class_weight="balanced",
                                         random_state=seed)
@@ -75,7 +86,35 @@ def make_pipeline(family: str, hp: dict[str, Any], seed: int) -> Pipeline:
                                                class_weight="balanced", random_state=seed)
     else:
         raise ValueError(f"Unknown model family '{family}'")
+    if calibrate:
+        model = CalibratedClassifierCV(model, method="sigmoid", cv=3)
     return Pipeline([("scaler", StandardScaler()), ("model", model)])
+
+
+def base_estimators(model: Any) -> list[Any]:
+    """The fitted classifier(s) inside ``model`` (unwraps ``CalibratedClassifierCV``)."""
+    if isinstance(model, CalibratedClassifierCV):
+        return [c.estimator for c in model.calibrated_classifiers_]
+    return [model]
+
+
+def set_serving_threads(pipe: Pipeline) -> None:
+    """Use one thread per prediction: thread start-up dominates small requests."""
+    for estimator in base_estimators(pipe[-1]):
+        if hasattr(estimator, "n_jobs"):
+            estimator.n_jobs = 1
+
+
+def explanation_latency_ms(pipe: Pipeline, X: np.ndarray, reference: np.ndarray) -> float:
+    """Median milliseconds to score and explain one player, as the model server does."""
+    explainer = ContributionExplainer(pipe, reference)
+    timings = []
+    for row in X[:LATENCY_SAMPLES]:
+        t0 = time.perf_counter()
+        proba = pipe.predict_proba(row[None, :])
+        explainer.contributions(row[None, :], proba.argmax(axis=1))
+        timings.append((time.perf_counter() - t0) * 1000)
+    return float(np.median(timings))
 
 
 def expand_grid(spec: dict[str, list[Any]]) -> list[dict[str, Any]]:
@@ -96,12 +135,13 @@ def score(y_true: np.ndarray, proba: np.ndarray, classes: np.ndarray) -> dict[st
 
 
 def cross_validate(family: str, hp: dict[str, Any], X: np.ndarray, y: np.ndarray,
-                   groups: np.ndarray, folds: int, seed: int) -> dict[str, float]:
+                   groups: np.ndarray, folds: int, seed: int,
+                   calibrate: bool = False) -> dict[str, float]:
     """Mean and std of metrics over stratified, player-grouped folds."""
     splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
     per_fold: list[dict[str, float]] = []
     for train_idx, valid_idx in splitter.split(X, y, groups):
-        pipe = make_pipeline(family, hp, seed).fit(X[train_idx], y[train_idx])
+        pipe = make_pipeline(family, hp, seed, calibrate).fit(X[train_idx], y[train_idx])
         per_fold.append(score(y[valid_idx], pipe.predict_proba(X[valid_idx]),
                               pipe[-1].classes_))
     frame = pd.DataFrame(per_fold)
@@ -186,7 +226,7 @@ def plot_bars(values: dict[str, float], title: str, out: Path, xlabel: str) -> N
 
 def model_importance(pipe: Pipeline, features: list[str]) -> dict[str, float] | None:
     """Model-intrinsic importance when available (permutation importance is in evaluate)."""
-    model = pipe[-1]
+    model = base_estimators(pipe[-1])[0]
     if hasattr(model, "feature_importances_"):
         return dict(zip(features, map(float, model.feature_importances_), strict=True))
     if hasattr(model, "coef_"):
@@ -249,6 +289,21 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
         best_metrics = {k: v for k, v in best.items() if k.startswith("cv_")}
         mlflow.log_metrics(best_metrics)
 
+        calibrated = False
+        if cfg.get("calibration", "none") == "auto":
+            cal = cross_validate(best["family"], best["hp"], X, y, groups, folds, seed,
+                                 calibrate=True)
+            calibrated = (cal["cv_log_loss"] < best["cv_log_loss"]
+                          and cal["cv_macro_f1"] >= best["cv_macro_f1"] - CALIBRATION_MAX_F1_DROP)
+            mlflow.log_metrics({"calibrated_cv_log_loss": cal["cv_log_loss"],
+                                "calibrated_cv_macro_f1": cal["cv_macro_f1"]})
+            logger.info("Calibration: log loss %.4f -> %.4f, macro-F1 %.4f -> %.4f (%s)",
+                        best["cv_log_loss"], cal["cv_log_loss"], best["cv_macro_f1"],
+                        cal["cv_macro_f1"], "kept" if calibrated else "not kept")
+            if calibrated:
+                best_metrics = {k: v for k, v in cal.items() if k.startswith("cv_")}
+        mlflow.log_param("calibrated", calibrated)
+
         ablation: dict[str, float] = {}
         if cfg.get("ablation"):
             for group in cfg["feature_groups"]:
@@ -268,9 +323,13 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
             mlflow.log_artifact(str(out / "ablation.png"), "selection")
 
         t0 = time.perf_counter()
-        pipe = make_pipeline(best["family"], best["hp"], seed).fit(X, y)
+        pipe = make_pipeline(best["family"], best["hp"], seed, calibrated).fit(X, y)
         fit_seconds = time.perf_counter() - t0
-        mlflow.log_metric("final_fit_seconds", fit_seconds)
+        set_serving_threads(pipe)
+        reference = train[features].mean().to_numpy(dtype=float)
+        latency_ms = explanation_latency_ms(pipe, X, reference)
+        mlflow.log_metrics({"final_fit_seconds": fit_seconds,
+                            "explanation_latency_ms": latency_ms})
         importance = model_importance(pipe, features)
         if importance:
             out = paths.reports / "train_plots"
@@ -285,8 +344,9 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
             "pipeline": pipe,
             "features": features,
             "classes": classes,
-            "reference_means": train[features].mean().to_numpy(dtype=float),
+            "reference_means": reference,
             "family": best["family"],
+            "calibrated": calibrated,
             "hyperparameters": best["hp"],
             "git_commit": commit,
             "train_run_id": parent.info.run_id,
@@ -312,6 +372,9 @@ def run(paths: Paths, params: dict[str, Any], dirty: bool) -> dict[str, Any]:
             "train_rows": len(train),
             "candidates": len(results),
             "final_fit_seconds": round(fit_seconds, 3),
+            "calibrated": calibrated,
+            "explanation_latency_ms": round(latency_ms, 2),
+            "feature_groups": cfg["feature_groups"],
             **{k: round(v, 5) for k, v in best_metrics.items()},
             "ablation_macro_f1": {k: round(v, 5) for k, v in ablation.items()},
         }

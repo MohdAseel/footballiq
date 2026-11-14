@@ -1,8 +1,10 @@
 """Stage ``evaluate``: held-out test metrics, plots, explainability and acceptance check.
 
 The packaged pyfunc model (exactly what gets served) scores the test split. Results go to
-``reports/metrics.json`` (DVC metrics), ``reports/evaluation/`` (plots, tables) and the training
-MLflow run (metrics prefixed ``test_``), so one run holds the full story of a model.
+``reports/metrics.json`` (DVC metrics), ``reports/domain_metrics.json`` (one row per data
+domain: full league seasons, single-club samples, tournaments), ``reports/evaluation/`` (plots,
+tables, importance per feature group) and the training MLflow run (metrics prefixed ``test_``),
+so one run holds the full story of a model.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from pipelines.common.io import read_json, write_json  # noqa: E402
 from pipelines.common.logging_utils import get_logger  # noqa: E402
 from pipelines.common.mlflow_utils import configure_mlflow  # noqa: E402
 from pipelines.common.stage import stage_run  # noqa: E402
+from pipelines.feature_catalog import feature_group_of  # noqa: E402
 from pipelines.model.pyfunc import BUNDLE_FILE  # noqa: E402
 
 logger = get_logger(__name__)
@@ -54,6 +57,34 @@ def compute_metrics(y_true: np.ndarray, proba: np.ndarray, classes: list[str]) -
     per_class = f1_score(y_true, pred, average=None, labels=labels)
     metrics.update({f"f1_{c}": float(v) for c, v in zip(classes, per_class, strict=True)})
     return {k: round(float(v), 5) for k, v in metrics.items()}
+
+
+def domain_metrics(test: pd.DataFrame, proba: np.ndarray,
+                   classes: list[str]) -> dict[str, dict[str, Any]]:
+    """Test metrics per data domain (rows, accuracy, macro-F1, top-2 accuracy)."""
+    labels = np.asarray(classes)
+    table: dict[str, dict[str, Any]] = {}
+    if "domain" not in test.columns:
+        return table
+    domains = test["domain"].to_numpy()
+    for domain in sorted(set(domains)):
+        mask = domains == domain
+        y_true, part = test["role"].to_numpy()[mask], proba[mask]
+        pred = labels[part.argmax(axis=1)]
+        table[str(domain)] = {
+            "rows": int(mask.sum()),
+            "accuracy": round(float(accuracy_score(y_true, pred)), 5),
+            "macro_f1": round(float(f1_score(y_true, pred, average="macro")), 5),
+            "top2_accuracy": round(float(top_k_accuracy_score(y_true, part, k=2,
+                                                              labels=labels)), 5),
+        }
+    return table
+
+
+def group_importance(perm: pd.Series) -> pd.Series:
+    """Sum of permutation importance per feature group (macro-F1 drop)."""
+    groups = pd.Series({f: feature_group_of(f) for f in perm.index})
+    return perm.groupby(groups).sum().sort_values(ascending=False)
 
 
 def acceptance(metrics: dict[str, Any], thresholds: dict[str, float]) -> dict[str, Any]:
@@ -104,6 +135,8 @@ def shap_summary(bundle: dict[str, Any], X: np.ndarray, out: Path, seed: int) ->
         sample = X[rng.choice(len(X), size=min(100, len(X)), replace=False)]
         scaled = pipe[:-1].transform(sample)
         model = pipe[-1]
+        if hasattr(model, "calibrated_classifiers_"):  # explain the uncalibrated base model
+            model = model.calibrated_classifiers_[0].estimator
         if hasattr(model, "coef_"):
             explainer = shap.LinearExplainer(model, scaled)
         else:
@@ -162,6 +195,12 @@ def main() -> None:
                                                         header=["macro_f1_drop"])
         plot_barh(perm_series, "Permutation importance (macro-F1 drop)",
                   out / "permutation_importance.png")
+        by_group = group_importance(perm_series)
+        write_json(out / "group_importance.json", by_group.round(5).to_dict())
+        plot_barh(by_group, "Importance per feature group (macro-F1 drop)",
+                  out / "group_importance.png")
+        per_domain = domain_metrics(test, proba, classes)
+        write_json(paths.reports / "domain_metrics.json", per_domain)
         contrib = output[[f"contrib__{f}" for f in features]].abs().mean()
         contrib.index = features
         plot_barh(contrib, "Mean |contribution| of each feature (served explanations)",
@@ -177,6 +216,9 @@ def main() -> None:
         configure_mlflow("footballiq-training")
         with mlflow.start_run(run_id=train_report["run_id"]):
             mlflow.log_metrics({f"test_{k}": v for k, v in metrics.items()})
+            for domain, values in per_domain.items():
+                mlflow.log_metrics({f"test_{domain}_{k}": v for k, v in values.items()})
+            mlflow.log_dict(per_domain, "evaluation/domain_metrics.json")
             mlflow.log_metric("acceptance_passed", int(verdict["passed"]))
             mlflow.set_tag("shap_summary", str(has_shap).lower())
             mlflow.log_artifacts(str(out), "evaluation")
@@ -184,7 +226,10 @@ def main() -> None:
         stage.log_metric("test_macro_f1", metrics["macro_f1"])
         stage.log_metric("test_top2_accuracy", metrics["top2_accuracy"])
         stage.log_metric("acceptance_passed", int(verdict["passed"]))
+        for domain, values in per_domain.items():
+            stage.log_metric(f"test_{domain}_macro_f1", values["macro_f1"])
         logger.info("Test metrics: %s | acceptance passed: %s", metrics, verdict["passed"])
+        logger.info("Per-domain test metrics: %s", per_domain)
 
 
 if __name__ == "__main__":

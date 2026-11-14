@@ -123,6 +123,7 @@ stages:
     deps:
       - pipelines/common
       - pipelines/evaluate.py
+      - pipelines/feature_catalog.py
       - models/model
       - data/processed/test.parquet
       - reports/train.json
@@ -134,12 +135,15 @@ stages:
     metrics:
       - reports/metrics.json:
           cache: false
+      - reports/domain_metrics.json:
+          cache: false
 
   register:
     cmd: python -m pipelines.register
     deps:
       - pipelines/common
       - pipelines/register.py
+      - data/processed/test.parquet
       - reports/metrics.json
       - reports/train.json
       - reports/tests/summary.json   # quality gate: register runs only after lint_test passed
@@ -172,6 +176,7 @@ plots:
   - reports/evaluation/confusion_matrix.png
   - reports/evaluation/per_class_f1.png
   - reports/evaluation/permutation_importance.png
+  - reports/evaluation/group_importance.png
   - reports/train_plots/ablation.png
   - reports/eda/pca_by_role.png
   - reports/preprocess_scaling.png

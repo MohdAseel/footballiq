@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import mlflow
@@ -10,6 +11,7 @@ import pandas as pd
 import pytest
 
 from pipelines import evaluate, register, train
+from pipelines.common import git_info
 from pipelines.common.git_info import parse_dirty_files
 from pipelines.feature_catalog import FEATURE_GROUPS, catalog_payload, selected_features
 from pipelines.model.explain import ContributionExplainer
@@ -126,3 +128,14 @@ def test_decide_promotion(score, passed, champion, expected) -> None:
 def test_parse_dirty_files_ignores_pipeline_outputs() -> None:
     porcelain = " M dvc.lock\n M pipelines/train.py\n M reports/metrics.json\nR  a.py -> b.py\n"
     assert parse_dirty_files(porcelain) == ["pipelines/train.py", "b.py"]
+
+
+def test_dirty_files_keeps_leading_status_column(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A leading space on the first porcelain line survives the git call, so dvc.lock is ignored."""
+    porcelain = " M dvc.lock\n M pipelines/train.py\n"
+
+    def fake_run(args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout=porcelain, stderr="")
+
+    monkeypatch.setattr(git_info.subprocess, "run", fake_run)
+    assert git_info.dirty_files() == ["pipelines/train.py"]

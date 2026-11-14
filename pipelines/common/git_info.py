@@ -23,11 +23,15 @@ class DirtyTreeError(RuntimeError):
 
 
 def _git(*args: str) -> str:
-    """Run a git command in the current directory and return stdout (stripped)."""
+    """Run a git command in the current directory and return stdout without trailing newlines.
+
+    Leading whitespace is kept: in ``git status --porcelain`` output a leading space is the
+    index status column, and stripping it shifts the path by one character.
+    """
     result = subprocess.run(
         ["git", *args], capture_output=True, text=True, check=True, timeout=30
     )
-    return result.stdout.strip()
+    return result.stdout.rstrip("\n")
 
 
 def git_commit() -> str:

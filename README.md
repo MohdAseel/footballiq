@@ -14,9 +14,25 @@ registry-based rollback.
 > Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data), used under the
 > StatsBomb public data licence with attribution.
 
+## Results at a glance
+
+| Item | Value |
+|---|---|
+| Data | 47 men's competition-seasons since 2003, 2,616 matches, 9.29 M events, 3,075 player-seasons |
+| Features | 46 per-90 and spatial features in 11 groups |
+| Model | Logistic regression (best of 3 families in grouped cross-validation), registry version 5 |
+| Test quality | macro-F1 0.808, top-2 accuracy 0.964, accuracy 0.870 |
+| Ray preprocessing | 341,819 events/s with 4 workers, 3.0× faster than one worker |
+| Serving | p95 latency 65 ms at concurrency 4, 0 errors |
+| Tests | 132 unit tests and 15 integration/end-to-end tests pass |
+
+Documentation: [architecture](docs/architecture.md) · [high-level design](docs/hld.md) ·
+[low-level design / API](docs/lld.md) · [test plan](docs/test_plan.md) ·
+[test report](docs/test_report.md) · [user manual](docs/user_manual.md)
+
 ## Requirements
 
-- Git, Git LFS, Docker with Docker Compose v2.
+- Git and Docker with Docker Compose v2 (Git LFS only if PDFs are added under `docs/`).
 - Nothing else on the host: Python, DVC, Ray and MLflow run inside containers.
 
 ## Setup
@@ -27,18 +43,29 @@ registry-based rollback.
    ```
 2. Edit `.env`:
    - `FIQ_STORE`: folder holding the DVC remote and MLflow state, without spaces
-     (Windows example `C:/footballiq-store`, Linux example `/mnt/win/footballiq-store`).
+     (Windows example `C:/footballiq-store`; Linux examples `/home/<user>/footballiq-store`, or
+     `/mnt/win/footballiq-store` on a dual-boot machine sharing the Windows drive).
+   - `RAY_NUM_CPUS` and `FIQ_N_JOBS`: CPU cores used by Ray and scikit-learn (default 4; keep
+     them low on laptops that throttle or overheat).
    - `HOST_OS`: `windows` or `linux`.
    - Linux only: `FIQ_UID` / `FIQ_GID` = output of `id -u` / `id -g`.
    - `GRAFANA_ADMIN_PASSWORD`: choose a password (dashboards are also readable without login).
    - Windows: keep the monitoring host ports outside 9080-9179, a range Hyper-V often reserves
      (check with `netsh interface ipv4 show excludedportrange protocol=tcp`).
 3. Create `${FIQ_STORE}/dvc-remote` and `${FIQ_STORE}/mlflow`.
-4. Build the images and fetch the versioned data and models:
+4. Build the images, then get the data and models in one of two ways:
    ```bash
    docker compose --profile tools build
-   docker compose run --rm pipeline dvc pull
+   docker compose run --rm pipeline dvc pull               # from an existing DVC remote, or
+   docker compose run --rm pipeline python -m pipelines.run  # first run: downloads the data and trains (about 30 min)
    ```
+
+### Using the published images
+
+Pre-built images are on Docker Hub as `mohdaseel/footballiq-ml`, `mohdaseel/footballiq-backend`,
+`mohdaseel/footballiq-frontend` and `mohdaseel/footballiq-mlflow` (tags: `latest` and the git
+short SHA). Set `IMAGE_PREFIX=mohdaseel/` in `.env` and run `docker compose --profile tools pull`
+instead of building.
 
 ## Running the application
 
@@ -50,7 +77,7 @@ docker compose down         # stop (data in named volumes and FIQ_STORE is kept)
 
 | Service | URL | Purpose |
 |---|---|---|
-| UI (Streamlit) | <http://localhost:8501> | Role Finder, profiles, similar players, Pipeline Console |
+| UI (Streamlit) | <http://localhost:8501> | Role Finder, Player Profile, Similar Players, Compare Players, Out of Position, Role Explorer, Pipeline Console, Help |
 | API (FastAPI) | <http://localhost:8000/docs> | REST API used by the UI (OpenAPI documentation) |
 | MLflow | <http://localhost:5000> | Experiments, runs, model registry |
 | Grafana | <http://localhost:3000> | Dashboards: service health, model and drift, pipeline |
@@ -89,9 +116,9 @@ lint_test (ruff + unit tests) --------------------------------------------------
 | `fetch` | Download competitions, matches, events and lineups (incremental, gzip). |
 | `validate_raw` | Completeness and schema checks on the raw files. |
 | `preprocess` | Ray tasks parse every match into player-match rows; throughput is recorded. |
-| `features` | Player-season per-90 and spatial features, role labels, data-quality checks. |
+| `features` | 46 player-season features in 11 groups (per-90 counts, spatial, progression, xT, pass network, zones, pressing, chance), role labels, data-quality checks. |
 | `eda` | Exploratory plots and summary statistics. |
-| `split` | Stratified train/test split grouped by player (no identity leakage). |
+| `split` | Train/test split grouped by player, asserting that no player is in both (no identity leakage). |
 | `train` | Grouped cross-validated model selection, ablation, MLflow logging, model packaging. |
 | `evaluate` | Test metrics, confusion matrix, permutation importance, SHAP, acceptance check. |
 | `lint_test` | Quality gate: ruff and the unit-test suite; a failure stops the pipeline. |

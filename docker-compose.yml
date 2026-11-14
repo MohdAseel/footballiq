@@ -24,7 +24,7 @@ services:
     build:
       context: .
       dockerfile: infra/mlflow/Dockerfile
-    image: footballiq-mlflow:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-mlflow:${IMAGE_TAG:-latest}
     ports:
       - "5000:5000"
     environment:
@@ -37,7 +37,7 @@ services:
 
   # MLflow scoring server for the registry alias "champion"; restarts itself on a new version.
   model-server:
-    image: footballiq-ml:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-ml:${IMAGE_TAG:-latest}
     command: ["python", "-m", "pipelines.serve.watch_and_serve"]
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
@@ -68,7 +68,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: footballiq-backend:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-backend:${IMAGE_TAG:-latest}
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MODEL_SERVER_URL: http://model-server:5001
@@ -95,7 +95,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-    image: footballiq-frontend:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-frontend:${IMAGE_TAG:-latest}
     environment:
       API_BASE_URL: http://backend:8000/api/v1
       GRAFANA_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000}
@@ -112,7 +112,7 @@ services:
 
   # Executes the DVC pipeline on request (console button or drift alert via the backend).
   pipeline-runner:
-    image: footballiq-ml:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-ml:${IMAGE_TAG:-latest}
     command: ["uvicorn", "pipelines.runner.app:create_app", "--factory",
               "--host", "0.0.0.0", "--port", "8100"]
     user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
@@ -217,7 +217,7 @@ services:
       args:
         FIQ_UID: ${FIQ_UID:-1000}
         FIQ_GID: ${FIQ_GID:-1000}
-    image: footballiq-ml:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-}footballiq-ml:${IMAGE_TAG:-latest}
     profiles: ["tools"]
     user: "${FIQ_UID:-1000}:${FIQ_GID:-1000}"
     working_dir: /app

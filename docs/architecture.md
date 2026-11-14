@@ -5,7 +5,7 @@ their rationale are in [hld.md](hld.md); endpoint contracts are in [lld.md](lld.
 
 ## 1. Overview diagram
 
-<!-- architecture image: rendered to images/architecture.png -->
+![FootballIQ architecture](images/architecture.png)
 
 The same diagram as Mermaid source (rendered by GitHub):
 

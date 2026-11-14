@@ -47,6 +47,17 @@ GROUP_LABELS = {
 }
 DOMAIN_LABELS = {"club_full": "Full league seasons", "club_team": "Single-club seasons",
                  "tournament": "International tournaments"}
+# Classic football: white ball, central black pentagon, seams out to five edge patches.
+BALL_SVG = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E"
+    "%3Ccircle cx='50' cy='50' r='46' fill='%23fff' stroke='%231B1F3B' stroke-width='4'/%3E"
+    "%3Cpolygon points='50,31 68,44 61,65 39,65 32,44' fill='%231B1F3B'/%3E"
+    "%3Cg stroke='%231B1F3B' stroke-width='3.5' fill='none'%3E"
+    "%3Cpath d='M50 31V12M68 44l18-6M61 65l11 16M39 65L28 81M32 44l-18-6'/%3E%3C/g%3E"
+    "%3Cg fill='%231B1F3B'%3E%3Cpath d='M41 6l9-2 9 2-9 7z'/%3E"
+    "%3Cpath d='M92 34l2 10-4 9-4-12z'/%3E%3Cpath d='M78 87l-9 6-9 1 8-9z'/%3E"
+    "%3Cpath d='M22 87l9 6 9 1-8-9z'/%3E%3Cpath d='M8 34L6 44l4 9 4-12z'/%3E%3C/g%3E%3C/svg%3E"
+)
 # Archivo Expanded carries names, role codes and numbers; Rubik carries everything else.
 CSS = f"""
 <style>
@@ -86,6 +97,50 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::after {{
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {{ display: flex;
   flex-direction: column; }}
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] ul {{ order: 1; }}
+/* Faint pitch markings in the sidebar: half of the centre circle on the halfway line. */
+section[data-testid="stSidebar"] > div:first-child {{ background: radial-gradient(
+  circle at 50% 100%, transparent 0 88px, rgba(255,255,255,.07) 89px 91px, transparent 92px)
+  no-repeat; }}
+section[data-testid="stSidebar"] > div:first-child::after {{ content: ""; position: absolute;
+  left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.07); }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
+  background: url("{BALL_SVG}") left 1rem center / 1.15rem no-repeat;
+  padding-left: 2.6rem !important; }}
+[data-testid="stSpinnerIcon"], [data-testid="stStatusWidgetRunningIcon"] {{
+  border: 0 !important; border-radius: 0 !important; width: 1.6rem !important;
+  height: 1.6rem !important; background: url("{BALL_SVG}") center / contain no-repeat !important;
+  animation: fiq-ball-spin 0.9s linear infinite, fiq-ball-hop 0.45s ease-in-out infinite
+  alternate !important; }}
+[data-testid="stSpinnerIcon"] *, [data-testid="stStatusWidgetRunningIcon"] * {{
+  visibility: hidden; }}
+@keyframes fiq-ball-spin {{ to {{ rotate: 360deg; }} }}
+@keyframes fiq-ball-hop {{ from {{ translate: 0 0; }} to {{ translate: 0 -5px; }} }}
+.fiq-intro {{ position: fixed; inset: 0; z-index: 1000000; background: {PITCH};
+  pointer-events: none; display: grid; place-items: center; overflow: hidden;
+  animation: fiq-intro-out 0.55s ease 2s forwards; }}
+.fiq-intro::before {{ content: ""; position: absolute; width: 230px; height: 230px;
+  border: 3px solid rgba(255,255,255,.55); border-radius: 50%; }}
+.fiq-intro::after {{ content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+  background: rgba(255,255,255,.55); }}
+.fiq-intro-ball {{ position: absolute; width: 74px; height: 74px; z-index: 1;
+  background: url("{BALL_SVG}") center / contain no-repeat;
+  filter: drop-shadow(0 10px 8px rgba(0,0,0,.35));
+  animation: fiq-kickoff 1.25s cubic-bezier(.2,.75,.35,1) both,
+             fiq-settle 0.5s ease-out 1.25s both; }}
+.fiq-intro-word {{ position: absolute; z-index: 1; translate: 0 92px; color: #FFFFFF;
+  font-family: var(--fiq-display); font-stretch: 125%; font-weight: 800; font-size: 2.4rem;
+  animation: fiq-word 0.5s ease-out 1.15s both; }}
+@keyframes fiq-kickoff {{ from {{ transform: translateX(-62vw) rotate(-540deg); }}
+  to {{ transform: translateX(0) rotate(0deg); }} }}
+@keyframes fiq-settle {{ 0% {{ translate: 0 0; }} 40% {{ translate: 0 -26px; }}
+  70% {{ translate: 0 0; }} 85% {{ translate: 0 -7px; }} 100% {{ translate: 0 0; }} }}
+@keyframes fiq-word {{ from {{ opacity: 0; translate: 0 110px; }}
+  to {{ opacity: 1; translate: 0 92px; }} }}
+@keyframes fiq-intro-out {{ to {{ opacity: 0; visibility: hidden; }} }}
+@media (prefers-reduced-motion: reduce) {{
+  .fiq-intro {{ display: none; }}
+  [data-testid="stSpinnerIcon"], [data-testid="stStatusWidgetRunningIcon"] {{
+    animation: none !important; }} }}
 .fiq-sub {{ color: {MUTED}; font-size: 1.05rem; margin: -0.4rem 0 1.1rem; max-width: 70ch; }}
 [data-testid="stMetricValue"] {{ font-family: var(--fiq-display); font-stretch: 125%;
   font-weight: 800; color: {INK}; }}
@@ -180,6 +235,15 @@ PAGE_SUBTITLES = {
 }
 
 
+def kickoff_intro() -> None:
+    """Show the kick-off animation once per session (a ball rolls to the centre spot)."""
+    if st.session_state.get("intro_shown"):
+        return
+    st.session_state["intro_shown"] = True
+    st.markdown('<div class="fiq-intro" aria-hidden="true"><div class="fiq-intro-ball"></div>'
+                '<div class="fiq-intro-word">FootballIQ</div></div>', unsafe_allow_html=True)
+
+
 def setup_page(title: str, page_id: str) -> ApiClient:
     """Common page setup: config, styles, metrics, header; returns the API client."""
     st.set_page_config(page_title=f"FootballIQ · {title}",
@@ -188,6 +252,7 @@ def setup_page(title: str, page_id: str) -> ApiClient:
     config = load_config()
     start_metrics_server(config.metrics_port)
     PAGE_VIEWS.labels(page_id).inc()
+    kickoff_intro()
     st.title(title)
     subtitle = PAGE_SUBTITLES.get(page_id)
     if subtitle:

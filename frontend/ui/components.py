@@ -114,7 +114,10 @@ CSS = f"""
 .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button p,
 .stApp [data-testid="stMarkdownContainer"], .stApp [data-baseweb="tab"] p,
 .stApp [data-testid="stCaptionContainer"] {{ font-family: var(--fiq-body); }}
-.block-container {{ padding-top: 1.2rem; max-width: 1180px; }}
+.block-container {{ padding-top: 1rem; padding-bottom: 2.5rem; max-width: 1180px; }}
+/* Tighter rhythm between blocks so pages need less scrolling. */
+.stMainBlockContainer [data-testid="stVerticalBlock"] {{ gap: 0.7rem; }}
+.stApp h3 {{ padding: 0.3rem 0 0.1rem; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 .stApp h1, .stApp h2, .stApp h3, .stApp h1 *, .stApp h2 *, .stApp h3 * {{
   font-family: var(--fiq-display); font-stretch: 125%; color: {INK}; text-wrap: balance; }}
@@ -208,7 +211,8 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   to {{ transform: translateY(26px) rotate(200deg); }} }}
 @keyframes fiq-shadow {{ from {{ transform: scaleX(0.55); opacity: 0.5; }}
   to {{ transform: scaleX(1); opacity: 1; }} }}
-.fiq-formation {{ width: 100%; height: auto; display: block; border-radius: 10px; }}
+.fiq-formation {{ width: 100%; height: auto; display: block; border-radius: 10px;
+  margin-top: 0.25rem; }}
 .fiq-f-player {{ animation: fiq-run 1s cubic-bezier(.2,.8,.3,1) both;
   animation-delay: var(--d); }}
 @keyframes fiq-run {{ from {{ transform: translate(var(--sx), var(--sy)); opacity: 0; }}
@@ -225,11 +229,11 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
 @media (prefers-reduced-motion: reduce) {{
   .fiq-f-player, .fiq-f-ball, .fiq-f-ring, .fiq-juggle::before, .fiq-juggle::after {{
     animation: none !important; }} }}
-.fiq-sub {{ color: {MUTED}; font-size: 1.05rem; margin: -0.4rem 0 1.1rem; max-width: 70ch; }}
+.fiq-sub {{ color: {MUTED}; font-size: 1rem; margin: -0.4rem 0 0.4rem; max-width: 70ch; }}
 /* Page banner: the album page header, printed in the page's colour (halftone + kit stripes). */
 .st-key-fiq_banner {{ position: relative; overflow: hidden; isolation: isolate;
-  background: var(--page); border-radius: 18px; padding: 1.5rem 2rem 1.4rem; gap: 0.5rem;
-  margin-bottom: 0.9rem; box-shadow: 0 16px 30px -24px rgba(27,31,59,.9); }}
+  background: var(--page); border-radius: 16px; padding: 1rem 1.6rem 0.95rem; gap: 0.3rem;
+  margin-bottom: 0.4rem; box-shadow: 0 16px 30px -24px rgba(27,31,59,.9); }}
 .st-key-fiq_banner::before {{ content: ""; position: absolute; inset: 0; z-index: -1;
   background-image: radial-gradient(rgba(255,255,255,.2) 1.3px, transparent 1.7px);
   background-size: 9px 9px; pointer-events: none;
@@ -241,7 +245,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
   mask-image: linear-gradient(90deg, transparent, #000 55%); }}
 .stApp .st-key-fiq_banner h1, .stApp .st-key-fiq_banner h1 * {{ color: #FFFFFF; }}
-.stApp .st-key-fiq_banner h1 {{ padding: 0; line-height: 1.12;
+.stApp .st-key-fiq_banner h1 {{ padding: 0; line-height: 1.12; font-size: 2rem;
   text-shadow: 0 2px 0 rgba(0,0,0,.18); }}
 .st-key-fiq_banner .fiq-sub {{ color: rgba(255,255,255,.9); margin: 0; }}
 .st-key-fiq_banner [data-testid="stMarkdownContainer"] {{ margin-bottom: 0; }}
@@ -273,15 +277,15 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ con
 .fiq-facts {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0; background: {CARD}; border-radius: 14px; margin: 0.4rem 0 1.2rem;
   box-shadow: 0 1px 0 {RULE}, 0 10px 24px -16px rgba(27,31,59,.45); overflow: hidden; }}
-.fiq-facts div {{ padding: 0.8rem 1.1rem; border-left: 1px solid {RULE}; }}
+.fiq-facts div {{ padding: 0.6rem 1rem; border-left: 1px solid {RULE}; }}
 .fiq-facts div:first-child {{ border-left: 6px solid var(--role-color, {PITCH}); }}
 .fiq-facts span {{ display: block; color: {MUTED}; font-size: 0.85rem; }}
 .fiq-facts b {{ font-family: var(--fiq-display); font-stretch: 125%; font-weight: 800;
-  font-size: 1.35rem; color: {INK}; }}
+  font-size: 1.12rem; line-height: 1.25; color: {INK}; }}
 .fiq-card {{ position: relative; background: {CARD}; border-radius: 14px;
   box-shadow: 0 1px 0 {RULE}, 0 14px 28px -18px rgba(27,31,59,.55); }}
 .fiq-card, .fiq-card p, .fiq-card li {{ font-size: 0.95rem; line-height: 1.38; }}
-.fiq-kit {{ height: 46px; border-radius: 14px 14px 0 0; background:
+.fiq-kit {{ height: 38px; border-radius: 14px 14px 0 0; background:
   repeating-linear-gradient(115deg, var(--role-color) 0 22px, var(--role-tint) 22px 34px); }}
 .fiq-badge {{ position: absolute; top: 6px; right: 12px; width: 62px; height: 62px;
   border-radius: 50%; display: grid; place-items: center; transform: rotate(-7deg);
@@ -293,7 +297,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ con
 @keyframes fiq-stick {{ from {{ transform: rotate(8deg) scale(1.35); opacity: 0; }}
   to {{ transform: rotate(-7deg) scale(1); opacity: 1; }} }}
 @media (prefers-reduced-motion: reduce) {{ .fiq-badge {{ animation: none; }} }}
-.fiq-body {{ padding: 0.75rem 1.1rem 1rem; display: grid; gap: 0.65rem; }}
+.fiq-body {{ padding: 0.65rem 1.1rem 0.85rem; display: grid; gap: 0.5rem; }}
 .fiq-name {{ font-family: var(--fiq-display) !important; font-stretch: 125%; font-weight: 800;
   font-size: 1.3rem !important; line-height: 1.15 !important; color: {INK}; margin: 0;
   padding-right: 64px; }}
@@ -309,7 +313,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ con
 .fiq-card ul.fiq-stats, .fiq-card ul.fiq-alt {{ margin: 0 !important; padding: 0 !important;
   list-style: none; }}
 .fiq-card ul.fiq-stats li, .fiq-card ul.fiq-alt li {{ margin: 0 !important; padding-left: 0; }}
-.fiq-stats {{ display: grid; gap: 0.55rem; }}
+.fiq-stats {{ display: grid; gap: 0.4rem; }}
 .fiq-stats li {{ display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; }}
 .fiq-stats .v {{ font-weight: 600; font-variant-numeric: tabular-nums; color: {INK}; }}
 .fiq-stats .t {{ grid-column: 1 / -1; height: 6px; background: {PAPER}; border-radius: 3px;
@@ -320,7 +324,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ con
   padding: 0.2rem 0 !important; border-top: 1px dashed {RULE}; }}
 .fiq-alt li span:last-child {{ font-variant-numeric: tabular-nums; color: {MUTED}; }}
 .fiq-muted {{ color: {MUTED}; font-size: 0.9rem; }}
-.fiq-footer {{ position: relative; color: {MUTED}; font-size: 0.8rem; margin-top: 2rem;
+.fiq-footer {{ position: relative; color: {MUTED}; font-size: 0.8rem; margin-top: 1rem;
   border-top: 1px solid {RULE}; padding-top: 0.6rem; }}
 /* A ball rolls along the footer line every 14 s. */
 .fiq-footer::before {{ content: ""; position: absolute; top: -15px; left: 0; width: 14px;
@@ -603,7 +607,7 @@ def probability_chart(prediction: dict[str, Any]) -> go.Figure:
         text=[f"{p['probability']:.0%}" if p["probability"] >= 0.01 else "" for p in probs],
         textposition="outside", cliponaxis=False,
         hovertemplate="%{y}: %{x:.0f}%<extra></extra>"))
-    fig.update_layout(height=250, margin={"l": 10, "r": 44, "t": 6, "b": 6}, bargap=0.35,
+    fig.update_layout(height=215, margin={"l": 10, "r": 44, "t": 4, "b": 4}, bargap=0.3,
                       xaxis={"visible": False, "range": [0, 108]},
                       yaxis={"tickfont": {"size": 13}})
     return fig
@@ -639,19 +643,19 @@ def explanation_sentences(prediction: dict[str, Any]) -> list[str]:
 
 
 def show_prediction(prediction: dict[str, Any]) -> None:
-    """Full result: the card beside the pitch and role odds, then the reasons."""
+    """Full result in two balanced columns: card and role chances | pitch and reasons."""
     left, right = st.columns([5, 7], gap="large")
     with left:
         role_card(prediction)
+        st.subheader("Chance of each role")
+        chart(probability_chart(prediction))
     with right:
         st.subheader("Where the statistics place this player")
         st.markdown(formation_svg(prediction), unsafe_allow_html=True)
-        chart(probability_chart(prediction))
-    st.subheader("Why this role?")
-    st.markdown('<p class="fiq-sub">Each bar is one statistic. Green bars point towards '
-                'the predicted role, red bars away from it; longer bars matter more.</p>',
-                unsafe_allow_html=True)
-    chart(explanation_chart(prediction))
+        st.subheader("Why this role?")
+        st.markdown('<p class="fiq-sub">Green bars point towards the predicted role, red bars '
+                    'away from it; longer bars matter more.</p>', unsafe_allow_html=True)
+        chart(explanation_chart(prediction))
     method = prediction.get("explanation_method")
     st.caption(f"Model version {prediction.get('model_version')}, explanation method: {method}")
 
@@ -681,7 +685,7 @@ def radar_chart(features: list[dict[str, Any]], key: str = "percentile_all",
     fig.update_layout(polar={"radialaxis": {"range": [0, 100], "showticklabels": False,
                                             "ticks": ""},
                              "angularaxis": {"tickfont": {"size": 12}}},
-                      height=430, margin={"l": 90, "r": 90, "t": 30, "b": 30},
+                      height=360, margin={"l": 90, "r": 90, "t": 24, "b": 24},
                       showlegend=bool(compare))
     return fig
 

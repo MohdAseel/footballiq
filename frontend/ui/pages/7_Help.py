@@ -60,10 +60,19 @@ fit best.
 """
 
 
+def sections(guide: str) -> list[tuple[str, str]]:
+    """Split the guide at its ``###`` headings into (title, body) pairs."""
+    parts = [p.strip() for p in guide.split("### ") if p.strip()]
+    return [(p.split("\n", 1)[0].strip(), p.split("\n", 1)[1] if "\n" in p else "")
+            for p in parts]
+
+
 def main() -> None:
-    """Render the help page."""
+    """Render the help page: one tab per guide section, so nothing needs long scrolling."""
     setup_page("Help", "help")
-    st.markdown(GUIDE)
+    guide = sections(GUIDE)
+    for (_, body), tab in zip(guide, st.tabs([title for title, _ in guide]), strict=True):
+        tab.markdown(body)
     footer()
 
 

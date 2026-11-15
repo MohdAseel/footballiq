@@ -78,12 +78,10 @@ def main() -> None:
 
     st.subheader("Full statistics")
     table = features_table(profile["features"])
-    for group in GROUP_LABELS.values():
+    groups = [g for g in GROUP_LABELS.values() if not table[table["group"] == g].empty]
+    for group, tab in zip(groups, st.tabs(groups), strict=True):
         part = table[table["group"] == group]
-        if part.empty:
-            continue
-        st.markdown(f"**{group}**")
-        st.dataframe(
+        tab.dataframe(
             part[["label", "value", "role_median", key_name, "description"]],
             hide_index=True, width="stretch",
             column_config={

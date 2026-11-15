@@ -26,7 +26,7 @@ this computer.
 | Out of Position | Find players whose statistics fit a different role from the one they played |
 | Role Explorer | See what a typical player in each role does |
 | Pipeline Console | Check the system behind the app (for technical staff) |
-| Help | Read a short guide inside the app |
+| Help | Read a short guide inside the app, one tab per topic |
 
 ## 2. Find a player's role
 
@@ -53,9 +53,9 @@ this computer.
 - If the player actually spent most minutes in a different role, a note says so. This is not an
   error: it means the player's statistics look like another role, which is often interesting
   for scouting.
-- **Why this role?** lists more statistics. Bars to the right point towards the predicted role,
+- **Why this role?** (under the pitch) lists more statistics. Bars to the right point towards the predicted role,
   bars to the left away from it; longer bars matter more. Hover over a bar for details.
-- **Every role's probability** (click to open) shows all seven roles.
+- **Chance of each role** (under the card) shows all seven roles.
 
 ## 3. Find the role of statistics you type in
 
@@ -88,8 +88,9 @@ Search for a player as in section 2. The page shows:
   each. The team attacks to the right.
 - **Role across seasons**: one bar per season, coloured by how strongly that season's statistics
   point to each role. It appears only when the player has more than one season in the data.
-- **Full statistics**: every statistic with the value, the typical value for the role, the
-  percentile and a plain explanation.
+- **Full statistics**: one tab per group (attacking, passing, defending and so on); each lists
+  every statistic with the value, the typical value for the role, the percentile and a plain
+  explanation.
 
 ## 5. Similar Players and Compare Players
 

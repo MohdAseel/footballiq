@@ -60,6 +60,30 @@ BALL_SVG = (
     "%3Cpath d='M22 87l9 6 9 1-8-9z'/%3E%3Cpath d='M8 34L6 44l4 9 4-12z'/%3E%3C/g%3E%3C/svg%3E"
 )
 # Fonts are bundled in ui/static/fonts and served by Streamlit, so the UI works offline.
+# Every page is printed in one colour taken from the role palette (an album page header);
+# Role Explorer covers all roles, so it carries every role colour as kit stripes.
+PAGE_ACCENTS = {
+    "role_finder": PITCH_DEEP, "player_profile": "#2F6E95", "similar_players": "#A5581A",
+    "compare_players": "#C2401C", "out_of_position": "#9B1C31", "role_explorer": INK,
+    "pipeline_console": "#3B4A8F", "help": "#4A5568",
+}
+NAV_ORDER = ["role_finder", "player_profile", "similar_players", "compare_players",
+             "out_of_position", "role_explorer", "pipeline_console", "help"]
+
+
+def _role_stripes() -> str:
+    """Seven diagonal bands, one per role colour, for the Role Explorer banner and swatch."""
+    colours = list(ROLE_COLORS.values())
+    step = 100 / len(colours)
+    stops = ", ".join(f"{c} {i * step:.1f}% {(i + 1) * step:.1f}%" for i, c in enumerate(colours))
+    return f"linear-gradient(115deg, {stops})"
+
+
+ROLE_STRIPES = _role_stripes()
+NAV_SWATCH_CSS = "\n".join(
+    f'section[data-testid="stSidebar"] [data-testid="stSidebarNavItems"] li:nth-child({i}) '
+    f"{{ --swatch: {ROLE_STRIPES if page == 'role_explorer' else PAGE_ACCENTS[page]}; }}"
+    for i, page in enumerate(NAV_ORDER, start=1))
 STATIC_URL = "app/static"  # files in ui/static, served by Streamlit static serving
 FONT_URL = f"{STATIC_URL}/fonts"
 # Archivo Expanded carries names, role codes and numbers; Rubik carries everything else.
@@ -167,8 +191,10 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
 .stApp h3::before {{ content: ""; display: inline-block; width: 0.78em; height: 0.78em;
   margin-right: 0.45em; vertical-align: -0.04em;
   background: url("{BALL_SVG}") center / contain no-repeat; }}
-.fiq-empty {{ display: flex; align-items: center; gap: 1.2rem; background: {CARD};
-  border: 1px dashed {RULE}; border-radius: 14px; padding: 1rem 1.3rem; margin: 0.4rem 0; }}
+.fiq-empty {{ display: flex; align-items: center; gap: 1.2rem;
+  background: color-mix(in srgb, var(--page, {PITCH}) 7%, {CARD});
+  border: 2px dashed color-mix(in srgb, var(--page, {PITCH}) 40%, transparent);
+  border-radius: 14px; padding: 1rem 1.3rem; margin: 0.4rem 0; }}
 .fiq-empty b {{ display: block; color: {INK}; font-size: 1.05rem; }}
 .fiq-empty span {{ color: {MUTED}; }}
 .fiq-juggle {{ position: relative; flex: 0 0 52px; height: 64px; }}
@@ -200,6 +226,47 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   .fiq-f-player, .fiq-f-ball, .fiq-f-ring, .fiq-juggle::before, .fiq-juggle::after {{
     animation: none !important; }} }}
 .fiq-sub {{ color: {MUTED}; font-size: 1.05rem; margin: -0.4rem 0 1.1rem; max-width: 70ch; }}
+/* Page banner: the album page header, printed in the page's colour (halftone + kit stripes). */
+.st-key-fiq_banner {{ position: relative; overflow: hidden; isolation: isolate;
+  background: var(--page); border-radius: 18px; padding: 1.5rem 2rem 1.4rem; gap: 0.5rem;
+  margin-bottom: 0.9rem; box-shadow: 0 16px 30px -24px rgba(27,31,59,.9); }}
+.st-key-fiq_banner::before {{ content: ""; position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(rgba(255,255,255,.2) 1.3px, transparent 1.7px);
+  background-size: 9px 9px; pointer-events: none;
+  -webkit-mask-image: linear-gradient(100deg, transparent 30%, #000 80%);
+  mask-image: linear-gradient(100deg, transparent 30%, #000 80%); }}
+.st-key-fiq_banner::after {{ content: ""; position: absolute; top: 0; bottom: 0; right: 0;
+  width: min(30%, 220px); z-index: -1; pointer-events: none; background: var(--page-stripes,
+  repeating-linear-gradient(115deg, rgba(255,255,255,.2) 0 16px, transparent 16px 34px));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
+  mask-image: linear-gradient(90deg, transparent, #000 55%); }}
+.stApp .st-key-fiq_banner h1, .stApp .st-key-fiq_banner h1 * {{ color: #FFFFFF; }}
+.stApp .st-key-fiq_banner h1 {{ padding: 0; line-height: 1.12;
+  text-shadow: 0 2px 0 rgba(0,0,0,.18); }}
+.st-key-fiq_banner .fiq-sub {{ color: rgba(255,255,255,.9); margin: 0; }}
+.st-key-fiq_banner [data-testid="stMarkdownContainer"] {{ margin-bottom: 0; }}
+@media (max-width: 640px) {{ .st-key-fiq_banner {{ padding: 1.1rem 1.1rem 1rem; }}
+  .stApp .st-key-fiq_banner h1 {{ font-size: 1.8rem; }} }}
+/* Section headings carry the page colour (deepened slightly with ink for contrast). */
+.stApp h3, .stApp h3 * {{ color: color-mix(in srgb, var(--page, {PITCH}) 82%, {INK}); }}
+/* Tabs follow the page colour. */
+.stApp [data-baseweb="tab"][aria-selected="true"] p {{ color: var(--page, {PITCH});
+  font-weight: 600; }}
+.stApp [data-baseweb="tab-highlight"] {{ background-color: var(--page, {PITCH}); height: 3px; }}
+/* Primary action: a gold foil sticker. */
+.stApp [data-testid="stBaseButton-primary"] {{ color: {INK}; border: 1px solid #B9861C;
+  background: linear-gradient(180deg, #F3D06A 0%, {FOIL} 52%, #CF9B2C 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 8px 16px -10px rgba(140,98,16,.9); }}
+.stApp [data-testid="stBaseButton-primary"] p {{ color: {INK}; font-weight: 600; }}
+.stApp [data-testid="stBaseButton-primary"]:hover {{ border-color: #9C7016; color: {INK};
+  background: linear-gradient(180deg, #F7DA82 0%, #E9BD4E 52%, #D6A535 100%); }}
+.stApp [data-testid="stBaseButton-primary"]:focus-visible {{ outline: 3px solid {INK};
+  outline-offset: 2px; }}
+/* Menu: each page carries its colour swatch, so the menu doubles as a colour key. */
+section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ content: "";
+  flex: none; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.65rem;
+  background: var(--swatch, #AEB4C8); box-shadow: 0 0 0 1.5px rgba(255,255,255,.18); }}
+{NAV_SWATCH_CSS}
 [data-testid="stMetricValue"] {{ font-family: var(--fiq-display); font-stretch: 125%;
   font-weight: 800; color: {INK}; }}
 [data-testid="stMetricLabel"] p {{ color: {MUTED}; }}
@@ -211,6 +278,8 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
 .fiq-facts span {{ display: block; color: {MUTED}; font-size: 0.85rem; }}
 .fiq-facts b {{ font-family: var(--fiq-display); font-stretch: 125%; font-weight: 800;
   font-size: 1.35rem; color: {INK}; }}
+.fiq-card {{ position: relative; background: {CARD}; border-radius: 14px;
+  box-shadow: 0 1px 0 {RULE}, 0 14px 28px -18px rgba(27,31,59,.55); }}
 .fiq-card, .fiq-card p, .fiq-card li {{ font-size: 0.95rem; line-height: 1.38; }}
 .fiq-kit {{ height: 46px; border-radius: 14px 14px 0 0; background:
   repeating-linear-gradient(115deg, var(--role-color) 0 22px, var(--role-tint) 22px 34px); }}
@@ -263,7 +332,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   100% {{ left: calc(100% - 14px); opacity: 0; }} }}
 /* Faint mowing stripes, like a real pitch. */
 .stApp [data-testid="stMain"] {{ background: repeating-linear-gradient(90deg,
-  rgba(47,125,74,.028) 0 90px, transparent 90px 180px); }}
+  rgba(255,255,255,.28) 0 90px, transparent 90px 180px); }}
 @media (prefers-reduced-motion: reduce) {{ .fiq-footer::before {{ animation: none; }} }}
 </style>
 """
@@ -324,10 +393,15 @@ def setup_page(title: str, page_id: str) -> ApiClient:
     PAGE_VIEWS.labels(page_id).inc()
     kickoff_intro()
     sidebar_mascot()
-    st.title(title)
-    subtitle = PAGE_SUBTITLES.get(page_id)
-    if subtitle:
-        st.markdown(f'<p class="fiq-sub">{html.escape(subtitle)}</p>', unsafe_allow_html=True)
+    accent = PAGE_ACCENTS.get(page_id, PITCH_DEEP)
+    stripes = f"--page-stripes: {ROLE_STRIPES};" if page_id == "role_explorer" else ""
+    st.markdown(f"<style>:root {{ --page: {accent}; {stripes} }}</style>", unsafe_allow_html=True)
+    with st.container(key="fiq_banner"):
+        st.title(title)
+        subtitle = PAGE_SUBTITLES.get(page_id)
+        if subtitle:
+            st.markdown(f'<p class="fiq-sub">{html.escape(subtitle)}</p>',
+                        unsafe_allow_html=True)
     return get_client()
 
 

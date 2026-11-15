@@ -11,10 +11,10 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [theme]
-# Tactics-board palette: ink navy text on cool off-white, pitch green for actions.
+# Sticker-album palette: ink navy text on cool album paper, white fields, pitch green accents.
 base = "light"
 primaryColor = "#1E5B3B"
-backgroundColor = "#F7F8F6"
-secondaryBackgroundColor = "#ECEFEA"
+backgroundColor = "#E9EEF4"
+secondaryBackgroundColor = "#FFFFFF"
 textColor = "#14213D"
 font = "sans serif"

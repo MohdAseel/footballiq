@@ -14,6 +14,9 @@ registry-based rollback.
 > Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data), used under the
 > StatsBomb public data licence with attribution.
 
+- Source code: <https://github.com/MohdAseel/footballiq>
+- Video demonstration: [Google Drive](https://drive.google.com/file/d/1soEAzQnlvK0ipQ4f8SywJJ2lGNWxC-xU/view?usp=sharing)
+
 ## Results at a glance
 
 | Item | Value |
@@ -23,8 +26,8 @@ registry-based rollback.
 | Model | Logistic regression (best of 3 families in grouped cross-validation), registry version 5 |
 | Test quality | macro-F1 0.808, top-2 accuracy 0.964, accuracy 0.870 |
 | Ray preprocessing | 341,819 events/s with 4 workers, 3.0× faster than one worker |
-| Serving | p95 latency 65 ms at concurrency 4, 0 errors |
-| Tests | 136 unit tests and 15 integration/end-to-end tests pass |
+| Serving | p95 latency 103.5 ms at concurrency 4 (300 requests), 0 errors |
+| Tests | 137 unit tests and 15 integration/API-flow tests pass |
 
 Documentation (PDF): [1 Architecture](docs/pdf/1_Architecture.pdf) ·
 [2 High-Level Design](docs/pdf/2_High_Level_Design.pdf) ·
@@ -44,6 +47,8 @@ The reports are written in LaTeX (`docs/report`); rebuild the PDFs with
 
 1. Clone the repository and copy the environment template:
    ```bash
+   git clone https://github.com/MohdAseel/footballiq.git
+   cd footballiq
    cp .env.example .env
    ```
 2. Edit `.env`:
@@ -141,8 +146,12 @@ warning); every run is tagged with the git commit and dataset hashes.
 - The backend computes the population stability index (PSI) of recent inputs against the
   training data. When the largest PSI stays above 0.2 for a minute, Prometheus fires
   `FeatureDriftHigh`; Alertmanager calls the backend, which asks the pipeline runner to retrain
-  (`dvc repro --force --downstream train`). The registry gate promotes the new model only if it
-  is at least as good as the current one; the model server then switches automatically.
+  (`dvc repro --force --downstream train`). The runner refuses a retrain while project files are
+  uncommitted (checked before DVC starts, so no output is removed). The registry gate promotes the
+  new model only if it beats the current one by at least `min_improvement` (0.005 macro-F1, so a
+  tie is not promoted); the model server then switches automatically. Drift is computed on every
+  prediction, including lookups of known players, so it reflects how the app is used; see the
+  limitations in the High-Level Design.
   Automatic retraining is limited to one run per `RUNNER_COOLDOWN_SECONDS` (default 30 min).
 - Drift demonstration:
   ```bash

@@ -1,7 +1,7 @@
 % Test Plan, Test Cases and Test Report (Document 4 of 5). Included by 4_Test_Plan_and_Report.tex
 % and by the full project report. Labels use the prefix test:.
-\providecommand{\testgroup}[2]{\rowcolor{fiqPaper}\multicolumn{#1}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}#2}}
-\providecommand{\testyes}{\leavevmode{\sffamily\bfseries\small\color{fiqPitch}yes}}
+\providecommand{\testgroup}[2]{\addlinespace\multicolumn{#1}{@{}l}{\textit{#2}}}
+\providecommand{\testyes}{Yes}
 
 % ======================================================================
 \chapter{Test plan}
@@ -11,24 +11,26 @@
 \centering\small
 \caption{Test levels.}
 \label{test:tab-levels}
-\begin{tabularx}{\linewidth}{@{}P{20mm}LP{30mm}r@{}}
-\headrow \fhead{Level} & \fhead{What it covers} & \fhead{Location} & \fhead{Tests} \\
+\begin{tabularx}{\linewidth}{@{}P{20mm}LP{33mm}r@{}}
+\toprule \textbf{Level} & \textbf{What it covers} & \textbf{Location} & \textbf{Tests} \\ \midrule
 Unit & Functions and modules with fixtures and mocks: event counting, features, Ray parsing, split
-  leakage, model package, promotion gate, API routes, UI pages & \file{pipelines/}, \file{backend/},
-  \file{frontend/tests} & 119 \\
+  leakage, model package, promotion gate, runner, API routes, UI pages (Streamlit AppTest with a
+  mocked backend) & \file{pipelines/}, \file{backend/}, \file{frontend/tests} & 120 \\
 Integration & Real services together: registry, model-server contract, runner, Prometheus
   targets, alert routing, Grafana, live alias switch & \file{tests/integration} & 8 \\
-End-to-end & User flows over the real REST API, bad input, metrics, latency & \file{tests/e2e} & 7 \\
+API flows & User flows over the real REST API that the UI calls, bad input, metrics,
+  latency & \file{tests/e2e} & 7 \\
 Load & 300 predictions at concurrency 4: p95 latency and errors & \file{pipelines/tools} & 1 tool \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Parametrised tests expand the 134 test functions into 151 executed cases. Integration and
-end-to-end tests run only with \code{STACK\_TESTS=1} against the running stack. In CI, the DVC
-stage \code{lint\_test} runs \code{ruff} and the unit tests and writes
-\file{reports/tests/summary.json}; \code{register} depends on it, so a lint finding or failing
-test stops a model from being deployed.
+Parametrised tests expand the 135 test functions into 152 executed cases. The ``end-to-end''
+tests in \file{tests/e2e} drive the REST API, not a browser; the pages themselves are covered by
+the UI unit tests (TC-27, TC-28). Integration and API-flow tests run only with
+\code{STACK\_TESTS=1} against the running stack. In CI, the DVC stage \code{lint\_test} runs
+\code{ruff} and the unit tests and writes \file{reports/tests/summary.json}; \code{register}
+depends on it, so a lint finding or failing test stops a model from being deployed.
 
 \textbf{Entry:} code committed, images built, data available, stack healthy for stack tests.
 \textbf{Exit:} no lint findings, every test passes, every acceptance criterion
@@ -44,81 +46,88 @@ docker compose run --rm --no-deps pipeline python -m pipelines.tools.load_test -
 \chapter{Test cases}
 \label{test:ch-cases}
 
-Every case is automated with pytest.
+All test cases are automated with pytest. The \emph{File} column names the test module
+(without \code{test\_}); pipeline modules are in \file{pipelines/tests}, backend modules in
+\file{backend/tests}, \code{ui} in \file{frontend/tests}, and \code{stack} and
+\code{user\_flows} in \file{tests/}. Every case passed in the run reported in
+\cref{test:ch-results}.
 
 {\small
 \setlength{\LTpre}{4pt}
-\begin{longtable}{@{}P{11mm}P{78mm}P{63mm}@{}}
-\caption{Test cases with input and expected result.}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}P{10mm}P{51mm}P{45mm}>{\footnotesize}P{29mm}l@{}}
+\caption{Test cases with input, expected result, test module and result.}
 \label{test:tab-tc}\\
-\headrow \fhead{ID} & \fhead{Case and input} & \fhead{Expected result} \\
+\toprule \textbf{ID} & \textbf{Case and input} & \textbf{Expected result} & \textbf{File} & \textbf{Result} \\ \midrule
 \endfirsthead
-\headrow \fhead{ID} & \fhead{Case and input} & \fhead{Expected result} \\
+\toprule \textbf{ID} & \textbf{Case and input} & \textbf{Expected result} & \textbf{File} & \textbf{Result} \\ \midrule
 \endhead
 \bottomrule
 \endfoot
-\testgroup{3}{Data and data engineering}\\
-TC-01 & Competition names from \code{params.yaml}; an unknown name & IDs resolved; close candidates suggested \\
-TC-02 & Download from a server failing twice; file already present; HTTP 404 & Retried and saved; existing file skipped; 404 not retried \\
-TC-03 & Match file with missing keys and wrong types & Problems listed; stage fails above tolerance \\
-TC-04 & Fixture events of a forward and a defender & Correct shots, xG, box touches, tackles, interceptions \\
-TC-05 & Lineup with position changes and a substitution & Minutes per position add up \\
-TC-06 & Same matches parsed with Ray and sequentially & Identical rows; failed matches reported, not raised \\
-\testgroup{3}{Features and training}\\
-TC-07 & Players in several seasons, train/test split & Zero players in both sets \\
-TC-08 & Player rows with minutes per position; zero attempts & Majority label; correct per-90; 0 not NaN \\
-TC-09 & Zone shares, pass network, xT grid & Shares sum to 1; xT higher near goal \\
-TC-10 & Hyperparameter grid; unknown model family & All combinations; clear error \\
-TC-11 & Predictions with known outcome & Correct macro-F1, top-2, acceptance flag \\
-TC-12 & Model saved as MLflow pyfunc and loaded & Same probabilities and contributions \\
-TC-13 & Candidate against a champion that saw some test players & Champion re-scored on unseen players only; promote only if better \\
-\testgroup{3}{API and model}\\
-TC-14 & Model input with a missing or non-numeric feature & Clear error naming it \\
-TC-15 & \code{POST /predict}: out-of-range, missing, unknown field, not JSON & 422; \code{details} names the field \\
-TC-16 & \code{GET /players/9-9-9}; \code{GET /players/abc} & 404 plain message; 422 \\
-TC-17 & \code{GET /players?limit=0} & 422 \code{validation\_error} \\
-TC-18 & Predict an existing player & Role, confidence, alternatives, explanation, actual role \\
-TC-19 & \code{POST /predict} with valid statistics & 200 with a prediction \\
-TC-20 & Model server unreachable & 503 with a plain message \\
-TC-21 & Backend without a champion bundle & 503 on model endpoints \\
-TC-22 & Serving bundle with a wrong SHA-256 & Bundle rejected \\
-TC-23 & Roll back to the previous version; to the served version & 200 and alias moved; 400 \\
-\testgroup{3}{Monitoring and runner}\\
-TC-24 & Stable inputs, then shifted inputs & PSI low, then above 0.2 \\
-TC-25 & Drift alert payload; runner missing & Retrain requested; webhook does not crash \\
-TC-26 & Two triggers in a row; alert inside the cool-down & 409; 429 \\
-\testgroup{3}{User interface and monitoring configuration}\\
-TC-27 & Every page with a mocked backend returning errors & No exception; friendly messages \\
-TC-28 & Search ``test'' and click a result; type statistics & Prediction shown in both flows \\
-TC-29 & Committed Grafana JSON and Prometheus config & Up to date; every target and rule present \\
-\testgroup{3}{Integration and end-to-end (running stack)}\\
-TC-30 & Real \code{/invocations} call & 7 role probabilities, one contribution per feature \\
-TC-31 & Prometheus targets & All up \\
-TC-32 & Move \code{champion} through the API & Model server and backend switch, then switch back \\
-TC-33 & Search, profile, predict, similar, role profile & Every step 200, consistent data \\
-TC-34 & 100 predictions at concurrency 4 & No errors, p95 $< 1$\,s \\
+\testgroup{5}{Data and data engineering}\\
+TC-01 & Competition names from \code{params.yaml}; an unknown name & IDs resolved; close candidates suggested & fetch\_validate & Pass \\
+TC-02 & Download from a server failing twice; file already present; HTTP 404 & Retried and saved; existing file skipped; 404 not retried & fetch\_validate & Pass \\
+TC-03 & Match file with missing keys and wrong types & Problems listed; stage fails above tolerance & fetch\_validate & Pass \\
+TC-04 & Fixture events of a forward and a defender & Correct shots, xG, box touches, tackles, interceptions & event\_stats & Pass \\
+TC-05 & Lineup with position changes and a substitution & Minutes per position add up & event\_stats & Pass \\
+TC-06 & Same matches parsed with Ray and sequentially & Identical rows; failed matches reported, not raised & preprocess\_features & Pass \\
+\testgroup{5}{Features and training}\\
+TC-07 & Players in several seasons, train/test split & Zero players in both sets & preprocess\_features & Pass \\
+TC-08 & Player rows with minutes per position; zero attempts & Majority label; correct per-90; 0 not NaN & preprocess\_features & Pass \\
+TC-09 & Zone shares, pass network, xT grid & Shares sum to 1; xT higher near goal & extended\_features & Pass \\
+TC-10 & Hyperparameter grid; unknown model family & All combinations; clear error & model\_training & Pass \\
+TC-11 & Predictions with known outcome & Correct macro-F1, top-2, acceptance flag & model\_training & Pass \\
+TC-12 & Model saved as MLflow pyfunc and loaded & Same probabilities and contributions & model\_training & Pass \\
+TC-13 & Candidate against a champion that saw some test players & Champion re-scored on unseen players only; promote only if better & extended\_features & Pass \\
+\testgroup{5}{API and model}\\
+TC-14 & Model input with a missing or non-numeric feature & Clear error naming it & model\_training & Pass \\
+TC-15 & \code{POST /predict}: out-of-range, missing, unknown field, not JSON & 422; \code{details} names the field & api & Pass \\
+TC-16 & \code{GET /players/9-9-9}; \code{GET /players/abc} & 404 plain message; 422 & api & Pass \\
+TC-17 & \code{GET /players?limit=0} & 422 \code{validation\_error} & api & Pass \\
+TC-18 & Predict an existing player & Role, confidence, alternatives, explanation, actual role & api & Pass \\
+TC-19 & \code{POST /predict} with valid statistics & 200 with a prediction & api & Pass \\
+TC-20 & Model server unreachable & 503 with a plain message & api, services & Pass \\
+TC-21 & Backend without a champion bundle & 503 on model endpoints & api & Pass \\
+TC-22 & Serving bundle with a wrong SHA-256 & Bundle rejected & services & Pass \\
+TC-23 & Roll back to the previous version; to the served version & 200 and alias moved; 400 & api, services & Pass \\
+\testgroup{5}{Monitoring and runner}\\
+TC-24 & Stable inputs, then shifted inputs & PSI low, then above 0.2 & services & Pass \\
+TC-25 & Drift alert payload; runner missing & Retrain requested; webhook does not crash & api & Pass \\
+TC-26 & Two triggers in a row; alert inside the cool-down & 409; 429 & ops & Pass \\
+TC-35 & Retrain trigger while files are uncommitted & Refused before DVC starts; normal run still allowed & ops & Pass \\
+\testgroup{5}{User interface and monitoring configuration}\\
+TC-27 & Every page with a mocked backend returning errors & No exception; friendly messages & ui & Pass \\
+TC-28 & Search ``test'' and click a result; type statistics & Prediction shown in both flows & ui & Pass \\
+TC-29 & Committed Grafana JSON and Prometheus config & Up to date; every target and rule present & ops & Pass \\
+\testgroup{5}{Integration and API flows (running stack)}\\
+TC-30 & Real \code{/invocations} call & 7 role probabilities, one contribution per feature & stack & Pass \\
+TC-31 & Prometheus targets & All up & stack & Pass \\
+TC-32 & Move \code{champion} through the API & Model server and backend switch, then switch back & stack & Pass \\
+TC-33 & Search, profile, predict, similar, role profile & Every step 200, consistent data & user\_flows & Pass \\
+TC-34 & 100 predictions at concurrency 4 (a quick check; AC-3 uses a separate 300-request run) & No errors, p95 $< 1$\,s & user\_flows & Pass \\
 \end{longtable}}
 
 % ======================================================================
 \chapter{Test report}
 \label{test:ch-results}
 
-Run of 17 November 2026 on commit \code{129c6bf}, model version 5 (champion), image
-\code{footballiq-ml} (Python 3.12) with the full stack running; load test of 18 November 2026
-(\file{reports/load\_test.json}). The unit suite was re-run through \code{dvc repro lint\_test}
-on 18 November with the same result.
+The stack tests (integration and API flows) were run on 17 November 2026 at commit
+\code{129c6bf}, with model version 5 as the champion, the \code{footballiq-ml} image (Python
+3.12) and the full stack running. The unit tests were last run on 18 November 2026 through
+\code{dvc repro lint\_test}, after the runner check of TC-35 was added; \code{ruff} reported no
+findings. The load test was run on 18 November 2026 and its output is saved in
+\file{reports/load\_test.json}.
 
 \begin{table}[H]
 \centering\small
 \caption{Test totals.}
 \label{test:tab-summary}
 \begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
-\headrow \fhead{Suite} & \fhead{Total} & \fhead{Passed} & \fhead{Failed} & \fhead{Time} \\
-Lint (\code{ruff check .}) & 1 & 1 & 0 & -- \\
-Unit: pipelines 80, backend 35, frontend 21 & 136 & 136 & 0 & 19.5\,s \\
-Integration 8 and end-to-end 7 (stack running) & 15 & 15 & 0 & 51.0\,s \\
+\toprule \textbf{Suite} & \textbf{Total} & \textbf{Passed} & \textbf{Failed} & \textbf{Time} \\ \midrule
+Unit: pipelines 81, backend 35, frontend 21 & 137 & 137 & 0 & 19.5\,s \\
+Integration 8 and API flows 7 (stack running) & 15 & 15 & 0 & 51.0\,s \\
 \midrule
-\textbf{All test cases} & \textbf{151} & \textbf{151} & \textbf{0} & \\
+\textbf{All test cases} & \textbf{152} & \textbf{152} & \textbf{0} & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -128,29 +137,78 @@ Integration 8 and end-to-end 7 (stack running) & 15 & 15 & 0 & 51.0\,s \\
 \caption{Acceptance criteria: targets fixed in the plan and measured results.}
 \label{test:tab-ac}
 \begin{tabularx}{\linewidth}{@{}lP{50mm}P{22mm}Lr@{}}
-\headrow \fhead{ID} & \fhead{Criterion} & \fhead{Target} & \fhead{Result} & \fhead{Met} \\
+\toprule \textbf{ID} & \textbf{Criterion} & \textbf{Target} & \textbf{Result} & \textbf{Met} \\ \midrule
 AC-1 & Test macro-F1 (\code{evaluate}) & $\geq 0.65$ & \textbf{0.808} & \testyes \\
 AC-2 & Test top-2 accuracy & $\geq 0.85$ & \textbf{0.964} & \testyes \\
 AC-3 & Latency p95, 300 requests, concurrency 4 & $< 1$\,s & \textbf{103.5\,ms} (p50 44.1, 0 errors, 74.9 req/s) & \testyes \\
-AC-4 & Unit tests & 100\,\% pass & \textbf{136/136} & \testyes \\
+AC-4 & Unit tests & 100\,\% pass & \textbf{137/137} & \testyes \\
 AC-5 & Invalid input in API and UI & message, no crash & TC-14 to TC-17, TC-27 pass & \testyes \\
-AC-6 & \code{docker compose up -d} & healthy $< 3$\,min & \textbf{24\,s}, 9 services & \testyes \\
+AC-6 & \code{docker compose up -d} & healthy $< 3$\,min & \textbf{24\,s}, 9 services, images already present & \testyes \\
 AC-7 & Pipeline throughput & reported & \textbf{341,819 events/s}, 3.0$\times$ with 4 Ray workers & \testyes \\
 AC-8 & Players in both train and test & 0 & \textbf{0} & \testyes \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{keypoint}[title=Verdict.]
-All 151 test cases pass and all eight acceptance criteria are met.
-\end{keypoint}
+All 152 test cases passed and all eight acceptance criteria were met. The criteria have limits
+that should be stated. AC-1 and AC-2 were set as the minimum for a useful tool, not as a
+stretch goal, and there is no per-role floor: a floor of 0.5 F1 per role would fail \role{AM}
+(0.469). AC-6 was measured with the images already downloaded; a first start also pulls about
+6\,GB of images. AC-7 only requires the throughput to be measured and reported, so it cannot
+fail.
 
-\textbf{Model quality} on 615 unseen player-seasons: accuracy 0.870, balanced accuracy 0.820,
-macro-F1 0.808, top-2 0.964. F1 per role: \role{CB} 0.972, \role{FB} 0.964, \role{DM} 0.882,
-\role{CF} 0.861, \role{W} 0.847, \role{CM} 0.661, \role{AM} 0.469. Attacking midfielders are the
-documented limitation (Document 2).
+\textbf{Model quality.} \Cref{test:tab-quality} gives the test metrics with 95\,\% bootstrap
+intervals (2,000 resamples of the 615 test player-seasons). The test set comes from one grouped
+split; the 5-fold cross-validation (macro-F1 $0.804 \pm 0.010$) gives a second estimate. Small
+groups have wide intervals: \role{AM} has 24 test players and the one-club domain 70 rows, so
+their scores should be read to one decimal place at most. The top probability is reasonably
+calibrated (expected calibration error 0.041).
+
+\begin{table}[H]
+\centering\small
+\caption{Test-set metrics of model version 5 with 95\,\% bootstrap intervals.}
+\label{test:tab-quality}
+\begin{tabular}{@{}lrrl@{\hspace{8mm}}lrrl@{}}
+\toprule
+\textbf{Metric} & \textbf{n} & \textbf{Value} & \textbf{Interval} & \textbf{F1 per role} & \textbf{n} & \textbf{F1} & \textbf{Interval} \\ \midrule
+Macro-F1 & 615 & 0.808 & 0.77--0.84 & \role{CB} & 140 & 0.972 & 0.95--0.99 \\
+Accuracy & 615 & 0.870 & 0.84--0.90 & \role{FB} & 128 & 0.964 & 0.94--0.99 \\
+Top-2 accuracy & 615 & 0.964 & 0.95--0.98 & \role{DM} & 86 & 0.882 & 0.83--0.93 \\
+Macro-F1, full leagues & 344 & 0.822 & 0.77--0.86 & \role{CM} & 57 & 0.661 & 0.55--0.76 \\
+Macro-F1, tournaments & 201 & 0.765 & 0.69--0.83 & \role{AM} & 24 & 0.469 & 0.31--0.61 \\
+Macro-F1, one-club & 70 & 0.742 & 0.66--0.93 & \role{W} & 106 & 0.847 & 0.79--0.90 \\
+ & & & & \role{CF} & 74 & 0.861 & 0.79--0.91 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Confusion matrix on the test set (rows: label, columns: prediction).}
+\label{test:tab-confusion}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \textbf{CB} & \textbf{FB} & \textbf{DM} & \textbf{CM} & \textbf{AM} & \textbf{W} & \textbf{CF} & \textbf{Total} \\ \midrule
+\textbf{CB} & \textbf{138} & 1 & 1 & 0 & 0 & 0 & 0 & 140 \\
+\textbf{FB} & 6 & \textbf{120} & 0 & 0 & 0 & 2 & 0 & 128 \\
+\textbf{DM} & 0 & 0 & \textbf{75} & 10 & 1 & 0 & 0 & 86 \\
+\textbf{CM} & 0 & 0 & 8 & \textbf{36} & 9 & 4 & 0 & 57 \\
+\textbf{AM} & 0 & 0 & 0 & 4 & \textbf{15} & 2 & 3 & 24 \\
+\textbf{W} & 0 & 0 & 0 & 2 & 9 & \textbf{86} & 9 & 106 \\
+\textbf{CF} & 0 & 0 & 0 & 0 & 6 & 3 & \textbf{65} & 74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Most errors are between neighbouring roles: \role{DM} and \role{CM} (18 cases), \role{W} and
+\role{CF} (12), and \role{AM} against \role{CM}, \role{W} and \role{CF}. Of the 40 players
+predicted as \role{AM}, 25 are labelled otherwise, which is the low \role{AM} precision.
 
 \textbf{Observations.} A model switch gives about 5\,s of 503 responses, so load tests run with
-the model already loaded. The Pipeline dashboard was empty after a Pushgateway restart; fixed
-with a persisted volume and a re-push on runner start (UT-P-61). Search results with identical
-labels selected the wrong player; fixed with unique titles (UT-F-14).
+the model already loaded. The Pipeline dashboard was empty after a Pushgateway restart; this
+was fixed with a persisted volume and a re-push when the runner starts
+({\small\nolinkurl{test_republish_pushes_latest_record_per_stage}}). Search results with identical
+labels selected the wrong player; this was fixed with unique titles
+({\small\nolinkurl{test_search_result_titles_are_unique}}). A drift alert started a retrain while files
+were uncommitted; \code{dvc repro --force} removed the trained model before the dirty-tree check
+in \code{train} refused to run. The runner now checks the tree first (TC-35).

@@ -1,0 +1,42 @@
+% Introduction of the complete project report (not part of the five separate documents).
+
+\chapter{Problem}
+\label{intro:ch-problem}
+
+A footballer's listed position (defender, midfielder, forward, or a line on the team sheet)
+says little about how the player actually plays: two central midfielders can do very different
+jobs. Scouts and analysts therefore look at what players do on the ball and off it. FootballIQ
+estimates which of seven tactical roles a player's match statistics fit best, explains the
+estimate in terms of those statistics, and lists players whose statistics fit another role than
+the one they were used in. It is built as an AIOps application: every step from data download
+to deployment, monitoring and retraining is automated, versioned and observable.
+
+\chapter{Data}
+\label{intro:ch-data}
+
+The data is StatsBomb Open Data: event files (every pass, carry, shot and defensive action with
+its location) and lineups for 47 men's competition-seasons since 2003, 2,616 matches and 9.3
+million events. The 47 seasons are 6 complete league seasons, 6 national-team tournaments and
+35 one-club samples, in which StatsBomb publishes only one club's matches (mostly Barcelona). A
+sample is one player in one competition-season with at least 450 minutes (270 in tournaments),
+which leaves 3,075 player-seasons once goalkeepers are excluded. Each sample is described by 46
+per-90 and spatial features.
+
+The label is the position the player was used in for most minutes (at least 40\,\%), taken
+from the match lineups and mapped to seven roles. This is the main conceptual limit of the
+project: the label is still a position, so the model learns to recognise the position a player
+was used in from how the player played. It is useful where actions and position agree, and the
+cases where they disagree are worth a closer look, but the model cannot discover roles that no
+position describes (\cref{hld:ch-goals}).
+
+\chapter{Approach and structure}
+\label{intro:ch-structure}
+
+A Ray pipeline turns the raw files into features, three model families are compared with
+grouped cross-validation, and the chosen model (logistic regression) is served with MLflow
+behind a FastAPI backend and a Streamlit UI. DVC defines the pipeline and the CI gate, MLflow
+tracks every run and holds the model registry, and Prometheus, Alertmanager and Grafana monitor
+the services, the model inputs and the pipeline. \Cref{arch:ch-overview} to
+\cref{um:ch-messages} follow the five required documents: architecture, high-level design,
+low-level design, test plan and report, and user manual. \Cref{concl:ch-summary} sums up the
+results and limitations, and the appendix lists the API data models.

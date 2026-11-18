@@ -1,0 +1,27 @@
+% Conclusion of the complete project report (not part of the five separate documents).
+
+\chapter{Summary}
+\label{concl:ch-summary}
+
+FootballIQ predicts one of seven roles with a test macro-F1 of 0.808 (95\,\% interval
+0.77--0.84) and top-2 accuracy of 0.964 on players not seen in training, and answers a
+prediction in 103.5\,ms at the 95th percentile under load. The full lifecycle runs from one
+\code{docker compose} file: a Ray pipeline at 341,819 events/s, DVC as the CI pipeline with a
+test gate, MLflow tracking and registry, a promotion gate, rollback through registry aliases,
+and Prometheus and Grafana monitoring with drift alerts. All 152 test cases pass.
+
+\chapter{Limitations and next steps}
+\label{concl:ch-next}
+
+\begin{itemize}
+  \item The label is a position, so the model reproduces positions from behaviour rather than
+        finding new roles. Clustering the features without labels would test whether the
+        seven roles are the natural groups.
+  \item Attacking midfielders are recognised poorly (F1 0.47 on 24 test players). More data
+        and a label that allows hybrid roles would help more than model changes.
+  \item Drift is measured on all lookups, so it reflects how the app is used, and the static
+        data means a retrain reproduces the same model. Measuring drift on new inputs only and
+        adding new seasons would make the loop meaningful.
+  \item The mutating endpoints have no authentication, and the DVC remote is a folder on the
+        same disk. Both are acceptable for a single-machine project, not for a shared one.
+\end{itemize}

@@ -1,40 +1,55 @@
 % User Manual body: how to use FootballIQ, for readers without a technical background.
 % Included by 5_User_Manual.tex and by the full project report. Labels use the um prefix.
 
-% Numbered pin drawn on a screenshot, and the same pin inline in the text.
-\tikzset{um/pin/.style={circle, fill=fiqFoil, draw=fiqInk, line width=0.6pt, text=fiqInk,
-  font=\sffamily\bfseries\scriptsize, inner sep=0pt, minimum size=4.6mm}}
+% Numbered marker drawn on the screenshot; the list below the figure uses the same numbers.
+\tikzset{um/pin/.style={circle, fill=white, draw=black, line width=0.5pt, text=black,
+  font=\sffamily\bfseries\scriptsize, inner sep=0pt, minimum size=4.2mm}}
 \providecommand{\umpin}[3]{\node[um/pin] at (#1,#2) {#3};}
-\providecommand{\umnum}[1]{\tikz[baseline=(umn.base)]\node[um/pin] (umn) {#1};}
-\providecommand{\umstep}[1]{\tikz[baseline=(ums.base)]\node[circle, fill=fiqPitch, text=white,
-  font=\sffamily\bfseries\scriptsize, inner sep=0pt, minimum size=4.6mm] (ums) {#1};}
-\SetEnumitemKey{umsteps}{label={\protect\umstep{\arabic*}}, ref={\arabic*}, leftmargin=2.1em,
-  labelsep=0.6em, itemsep=0.25em}
-\SetEnumitemKey{umpins}{label={\protect\umnum{\arabic*}}, ref={\arabic*}, leftmargin=2.1em,
-  labelsep=0.6em, itemsep=0.2em}
 % Name of a button, tab or field as it appears on screen.
-\providecommand{\umui}[1]{\textsf{\textbf{#1}}}
+\providecommand{\umui}[1]{\textbf{#1}}
 
 % ================================================================= 1
 \chapter{Getting started}
 \label{um:ch-start}
 
-FootballIQ tells you which role a footballer really plays, judged only from what the player does
-in matches. The listed position is never used for the answer, so a ``defensive midfielder''
-whose numbers look like a central midfielder stands out. The seven roles are \role{CB}
-centre-back, \role{FB} full-back, \role{DM} defensive midfielder, \role{CM} central midfielder,
-\role{AM} attacking midfielder, \role{W} winger and \role{CF} centre-forward. The data is
-StatsBomb Open Data, men's competitions since 2003.
+FootballIQ estimates which of seven roles a footballer's match statistics fit best. The model
+learned the roles from the positions players were used in, but a player's position is not an
+input: the answer comes only from what the player did. A ``defensive midfielder'' whose numbers
+look like those of a central midfielder is therefore shown as one. The model can also be wrong,
+so a surprising result is a reason to look closer, not proof.
+\iffiqfull\else The seven roles are \role{CB} centre-back, \role{FB} full-back, \role{DM}
+defensive midfielder, \role{CM} central midfielder, \role{AM} attacking midfielder, \role{W}
+winger and \role{CF} centre-forward. The data is StatsBomb Open Data, men's competitions since
+2003.\fi
+A short \href{\fiqvideourl}{video demonstration} shows every page in use.
 
-Open \url{http://localhost:8501} in a browser on the computer running FootballIQ. The menu on
-the left lists the pages:
+\section{Starting and stopping}
+
+FootballIQ runs in Docker on one computer. Installing it (Docker, the project files, the data
+and the first model) is done once by whoever sets it up, following the \file{README.md} of the
+project. After that:
+
+\begin{enumerate}
+  \item Start Docker Desktop (Windows or macOS) and wait until it says it is running.
+  \item Open a terminal in the project folder and type \code{docker compose up -d}.
+  \item Wait about a minute, then open \url{http://localhost:8501} in a browser on the same
+        computer.
+  \item To stop FootballIQ, type \code{docker compose down}. Nothing is lost.
+\end{enumerate}
+
+If the page does not open, wait another minute and refresh; the services start one after the
+other.
+
+\section{Pages}
+
+The menu on the left lists the pages:
 
 \begin{table}[H]
 \centering\small
 \caption{Pages in the menu.}
 \label{um:tab-pages}
 \begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}L@{}}
-\headrow \fhead{Page} & \fhead{Use it to} \\
+\toprule \textbf{Page} & \textbf{Use it to} \\ \midrule
 Home (Role Finder) & Find the role of a player, or of statistics you type in \\
 Player Profile & See strengths (radar), where the player touches the ball and the role per season \\
 Similar Players & Find the players whose statistics look most alike \\
@@ -56,7 +71,7 @@ one competition and season, so a player can appear several times.
 \chapter{Finding a player's role}
 \label{um:ch-role}
 
-\begin{enumerate}[umsteps]
+\begin{enumerate}
   \item Open \umui{Home}, tab \umui{Existing player}.
   \item Search for the player and click a row. The role is predicted at once and the page
         scrolls to the result.
@@ -66,7 +81,7 @@ one competition and season, so a player can appear several times.
 \centering
 \begin{tikzpicture}
   \node[anchor=south west, inner sep=0] (img) {\includegraphics[width=\linewidth,
-    height=0.5\textheight, keepaspectratio]{role_finder}};
+    height=\iffiqfull 0.62\else 0.6\fi\textheight, keepaspectratio]{role_finder}};
   \begin{scope}[x={(img.south east)}, y={(img.north west)}]
     \umpin{0.256}{0.826}{1}
     \umpin{0.540}{0.835}{2}
@@ -84,7 +99,7 @@ one competition and season, so a player can appear several times.
 \label{um:fig-role-finder}
 \end{figure}
 
-\begin{enumerate}[umpins]
+\begin{enumerate}[label=(\arabic*)]
   \item \textbf{Search box}.
   \item \textbf{List of matches}; the chosen one is highlighted.
   \item \textbf{Note}: what the prediction used and how long it took (``Answered in 52\,ms'').
@@ -92,16 +107,16 @@ one competition and season, so a player can appear several times.
         statistics that weighed most (green supports the role, red argues against).
   \item \textbf{Could also play}: other roles that fit.
   \item \textbf{Listed role}: whether the prediction agrees with the role the player actually
-        played. A difference is not an error; it is often the interesting part.
+        played. A difference can mean the player was used in an unusual way, or that the model is
+        wrong for this player.
   \item \textbf{Chance of each role}, all seven.
   \item \textbf{Pitch}: every role at its position, bigger dots for likelier roles.
   \item \textbf{Why this role?}: bars to the right point to the role, bars to the left away.
 \end{enumerate}
 
-\begin{keypoint}[title=How sure is it?]
-Below 50\,\% the player is a hybrid; look at \umui{Could also play}. This matters most for
-attacking midfielders, the hardest role to tell apart: the real role is often the second one.
-\end{keypoint}
+\textbf{Confidence.} Below 50\,\% the player fits more than one role, so also check
+\umui{Could also play}. This happens most often with attacking midfielders, the hardest role to
+tell apart; for them the correct role is often the second one.
 
 \section{Your own statistics}
 
@@ -115,7 +130,7 @@ average full match; shares are between 0 and 1. Every field has a lower and uppe
 \chapter{The other pages}
 \label{um:ch-pages}
 
-\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+\begin{description}[style=nextline, leftmargin=1.4em, font=\bfseries]
   \item[Player Profile] Choose a player. The radar ranks twelve key statistics as percentiles
     (90\,\% = better than 90\,\% of players; switch to \umui{Same-role players} to compare within
     the role). Below are minutes per role, a touch map (team attacks to the right), the role per
@@ -128,7 +143,8 @@ average full match; shares are between 0 and 1. Every field has a lower and uppe
     statistics where they differ most.
   \item[Out of Position] Players whose numbers point clearly to another role. Set the
     competition, the minimum confidence (higher keeps only the clearest cases) and how many to
-    show.
+    show. Some of these are mistakes by the model, so treat the list as players worth a closer
+    look.
   \item[Role Explorer] Pick a role: what makes it different from the others, and its typical
     range of every statistic.
 \end{description}
@@ -143,13 +159,14 @@ The console shows the system that prepares data, trains and serves the model. It
 retraining} (whether lookups differ from the training data; start a run) and \umui{Live
 dashboards} (Grafana charts, refreshed every 10 seconds).
 
-\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+\begin{description}[style=nextline, leftmargin=1.4em, font=\bfseries]
   \item[Roll back a model] \umui{Models} $\rightarrow$ \umui{Rollback}: pick a version (or keep
-    \umui{Previous version}), tick the confirmation and click \umui{Roll back}. Predictions may
-    pause for a few seconds.
+    \umui{Previous version}), tick the confirmation and click \umui{Roll back}. The switch takes up
+    to about half a minute, and predictions can fail for a few seconds during it.
   \item[Start a run] \umui{Drift \& retraining} $\rightarrow$ \umui{Start a run}: optionally tick
     \umui{Retrain on the current data even if nothing changed}, click \umui{Start pipeline run}
-    and follow it in \umui{Overview}. Retraining also starts on its own after a drift alert.
+    and follow it in \umui{Overview}. Retraining also starts on its own after a drift alert,
+    but only when all changes to the project files are committed.
 \end{description}
 
 % ================================================================= 5
@@ -159,9 +176,9 @@ dashboards} (Grafana charts, refreshed every 10 seconds).
 {\small
 \begin{longtable}{@{}P{0.46\linewidth}P{0.5\linewidth}@{}}
 \caption{Messages and what to do.}\label{um:tab-messages}\\
-\headrow \fhead{Message} & \fhead{What to do} \\
+\toprule \textbf{Message} & \textbf{What to do} \\ \midrule
 \endfirsthead
-\headrow \fhead{Message} & \fhead{What to do} \\
+\toprule \textbf{Message} & \textbf{What to do} \\ \midrule
 \endhead
 \bottomrule
 \endfoot
@@ -175,5 +192,7 @@ dashboards} (Grafana charts, refreshed every 10 seconds).
 ``The FootballIQ service is not reachable right now.'' & Wait a minute and refresh; if it stays, ask whoever runs FootballIQ \\
 \end{longtable}}
 
+\iffiqfull\else
 Predictions describe what a player's numbers look like, not how good the player is. Only
 player-seasons with at least 450 minutes (270 in tournaments) are included.
+\fi

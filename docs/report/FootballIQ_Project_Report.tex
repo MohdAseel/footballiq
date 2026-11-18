@@ -1,11 +1,13 @@
-% Complete project report: the five documents as parts. Build: latexmk FootballIQ_Project_Report.tex
-\documentclass[11pt, a4paper, openany]{report}
+% Complete project report: introduction, the five documents as numbered sections, conclusion and
+% an appendix with the API data models. Build: latexmk FootballIQ_Project_Report.tex
+\documentclass[10pt, a4paper]{article}
 \usepackage{footballiq}
-\renewcommand{\fiqdoctitle}{Project Report}
+\fiqfulltrue
 \hypersetup{pdftitle={FootballIQ: Project Report}}
 \begin{document}
-\fiqcover{Project Report}{Architecture, design, API, testing and user manual of an AIOps application that predicts a footballer's tactical role}{Complete report: documents 1 to 5}
-{\setcounter{tocdepth}{0}\setlength{\cftbeforechapskip}{0.25em}\setlength{\cftbeforepartskip}{0.9em}\tableofcontents}
+\fiqtitle{Project Report}
+\part{Introduction}
+\input{body/intro}
 \part{Architecture}
 \input{body/architecture}
 \part{High-Level Design}
@@ -16,4 +18,9 @@
 \input{body/testing}
 \part{User Manual}
 \input{body/user_manual}
+\part{Conclusion}
+\input{body/conclusion}
+\appendix
+\part{Data models of the REST API}
+\input{body/lld_models}
 \end{document}

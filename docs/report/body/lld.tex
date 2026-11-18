@@ -10,7 +10,7 @@ The backend (FastAPI, \file{backend/app}) serves every operation under \code{/ap
 validated by Pydantic models in \file{backend/app/schemas.py}; there is no authentication (local
 deployment), and CORS is limited to the UI origin.
 
-\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+\begin{description}[style=nextline, leftmargin=1.4em, font=\bfseries]
   \item[Player key] A player-season is named by \code{player\_id-competition\_id-season\_id}, for
     example \code{3961-2-27}: pattern \code{\textasciicircum[0-9]+-[0-9]+-[0-9]+\$}, 3--64
     characters. A valid key that names no player-season returns 404.
@@ -31,7 +31,7 @@ deployment), and CORS is limited to the UI origin.
   \caption{Status codes and the \code{error.code} that comes with them.}
   \label{lld:tab-status}
   \begin{tabularx}{\linewidth}{@{}lP{48mm}L@{}}
-    \headrow \fhead{Status} & \fhead{\code{error.code}} & \fhead{Meaning} \\
+    \toprule \textbf{Status} & \textbf{\code{error.code}} & \textbf{Meaning} \\ \midrule
     200 / 202 & -- & Success; 202 only for a pipeline trigger (see \code{accepted}) \\
     400 & \code{bad\_request} & Valid but impossible, e.g.\ roll back to the served version \\
     404 & \code{not\_found} & Unknown player, role or version, or data the bundle lacks \\
@@ -57,134 +57,41 @@ defined in \cref{lld:ch-models}.
 \begin{longtable}{@{}P{44mm}P{40mm}P{33mm}P{33mm}@{}}
   \caption{The operations of the REST API (prefix \code{/api/v1}).}
   \label{lld:tab-ops}\\
-  \headrow \fhead{Operation} & \fhead{Purpose} & \fhead{Inputs} & \fhead{Output, codes} \\
+  \toprule \textbf{Operation} & \textbf{Purpose} & \textbf{Inputs} & \textbf{Output, codes} \\ \midrule
   \endfirsthead
-  \headrow \fhead{Operation} & \fhead{Purpose} & \fhead{Inputs} & \fhead{Output, codes} \\
+  \toprule \textbf{Operation} & \textbf{Purpose} & \textbf{Inputs} & \textbf{Output, codes} \\ \midrule
   \endhead
-\rowcolor{fiqPaper}\multicolumn{4}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}Health} \\
-\api{GET}{/health} & Liveness: the process is up & -- & {\footnotesize HealthResponse} \newline {\color{fiqMuted}200} \\
-\api{GET}{/ready} & Readiness: bundle loaded and model server up & -- & {\footnotesize ReadyResponse} \newline {\color{fiqMuted}200} \\
-\rowcolor{fiqPaper}\multicolumn{4}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}Players} \\
-\api{GET}{/players} & Search player-seasons by player or team name & query (len $\leq$100); limit (1--100, def.\ 20); domain; competition; season & {\footnotesize PlayerSearchResponse} \newline {\color{fiqMuted}200, 422, 503} \\
-\api{GET}{/players/\{key\}} & Full profile with percentiles & -- & {\footnotesize PlayerProfile} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\api{GET}{/players/\{key\}/similar} & Most similar player-seasons (cosine) & k (1--50, def.\ 10); same\_role (def.\ false); domain; competition; season & {\footnotesize SimilarPlayersResponse} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\api{GET}{/players/\{key\}/heatmap} & Touch shares on an 18-zone grid & -- & {\footnotesize HeatmapResponse} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\api{GET}{/players/\{key\}/timeline} & Every season of the player with role probabilities & -- & {\footnotesize TimelineResponse} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\api{GET}{/compare} & Two player-seasons side by side & a (len $\leq$64); b (len $\leq$64) & {\footnotesize CompareResponse} \newline {\color{fiqMuted}200, 400, 404, 422, 503} \\
-\api{GET}{/filters} & Values for the domain, competition and season filters & -- & {\footnotesize FilterOptions} \newline {\color{fiqMuted}200, 503} \\
-\rowcolor{fiqPaper}\multicolumn{4}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}Prediction and roles} \\
-\api{POST}{/predict} & Role of statistics typed in (all 46 features) & body PredictRequest & {\footnotesize PredictionResponse} \newline {\color{fiqMuted}200, 422, 502, 503} \\
-\api{GET}{/players/\{key\}/predict} & Role of a known player-season & -- & {\footnotesize PredictionResponse} \newline {\color{fiqMuted}200, 404, 422, 502, 503} \\
-\api{GET}{/features} & Model features with ranges and defaults & -- & {\footnotesize FeatureInfo[]} \newline {\color{fiqMuted}200, 503} \\
-\api{GET}{/roles} & The seven roles & -- & {\footnotesize RoleInfo[]} \newline {\color{fiqMuted}200, 503} \\
-\api{GET}{/roles/\{role\}/profile} & Typical stat sheet of a role & -- & {\footnotesize RoleProfile} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\api{GET}{/insights/misfits} & Players whose predicted role differs from the played one & competition; min\_confidence (0--1, def.\ 0.6); limit (1--200, def.\ 50) & {\footnotesize MisfitsResponse} \newline {\color{fiqMuted}200, 404, 422, 503} \\
-\rowcolor{fiqPaper}\multicolumn{4}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}Model registry} \\
-\api{GET}{/model/info} & Served model: version, run, commit, metrics & -- & {\footnotesize ModelInfo} \newline {\color{fiqMuted}200} \\
-\api{GET}{/models/versions} & Registered versions and aliases & -- & {\footnotesize ModelVersionInfo[]} \newline {\color{fiqMuted}200, 502} \\
-\api{GET}{/models/\{version\}/card} & Model card of one version & -- & {\footnotesize ModelCard} \newline {\color{fiqMuted}200, 404, 422} \\
-\api{POST}{/models/rollback} & Move champion to an earlier version & body RollbackRequest & {\footnotesize RollbackResponse} \newline {\color{fiqMuted}200, 400, 404, 422} \\
-\rowcolor{fiqPaper}\multicolumn{4}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}Pipeline and monitoring} \\
-\api{GET}{/pipeline/dag} & DVC stages with last status & -- & {\footnotesize PipelineDag} \newline {\color{fiqMuted}200} \\
-\api{GET}{/pipeline/runs} & Stage executions from MLflow & limit (1--500, def.\ 50); status & {\footnotesize PipelineRunsResponse} \newline {\color{fiqMuted}200, 422, 502} \\
-\api{GET}{/pipeline/stages} & Successes, failures and last error per stage & -- & {\footnotesize StageSummary[]} \newline {\color{fiqMuted}200, 502} \\
-\api{POST}{/pipeline/trigger} & Start a pipeline run (202; accepted false if busy) & body TriggerRequest & {\footnotesize TriggerResponse} \newline {\color{fiqMuted}202} \\
-\api{GET}{/pipeline/runner} & Runner state, cool-down and history & -- & {\footnotesize RunnerStatus} \newline {\color{fiqMuted}200} \\
-\api{POST}{/alerts} & Alertmanager webhook; drift alert starts retraining & body AlertmanagerWebhook & {\footnotesize AlertAck} \newline {\color{fiqMuted}200, 422} \\
-\api{GET}{/monitoring/drift} & PSI per feature on recent inputs & -- & {\footnotesize DriftReport} \newline {\color{fiqMuted}200, 503} \\
-  \bottomrule
-\end{longtable}}
-
-% =====================================================================================
-\chapter{Data models}
-\label{lld:ch-models}
-
-Fields are listed as \code{name: type}; \code{?} marks a nullable field and \code{[]} a list.
-
-{\small
-\begin{longtable}{@{}P{37mm}P{116mm}@{}}
-  \caption{Request and response models.}
-  \label{lld:tab-models}\\
-  \headrow \fhead{Model} & \fhead{Fields} \\
-  \endfirsthead
-  \headrow \fhead{Model} & \fhead{Fields} \\
-  \endhead
-\code{AlertAck} & {\footnotesize received: int, retrain\_triggered: bool, message: str} \\
-\code{AlertmanagerAlert} & {\footnotesize status: str, labels: obj, annotations: obj} \\
-\code{AlertmanagerWebhook} & {\footnotesize status: str, alerts: AlertmanagerAlert[]} \\
-\code{CompareResponse} & {\footnotesize a: PlayerProfile, b: PlayerProfile, probabilities\_a: RoleProbability[], probabilities\_b: RoleProbability[], differences: StatDifference[], similarity: num} \\
-\code{DagEdge} & {\footnotesize source: str, target: str} \\
-\code{DagNode} & {\footnotesize id: str, status: str?} \\
-\code{DriftReport} & {\footnotesize window\_size: int, min\_samples: int, threshold: num, ready: bool, max\_psi: num?, drifted\_features: str[], psi: obj} \\
-\code{FeatureContribution} & {\footnotesize feature: str, label: str, group: str, value: num, contribution: num, direction: str, role\_median: num?, description: str} \\
-\code{FeatureInfo} & {\footnotesize feature: str, label: str, group: str, description: str, min: num, max: num, default: num, typical\_low: num, typical\_high: num} \\
-\code{FeatureValue} & {\footnotesize feature: str, label: str, group: str, value: num, percentile\_all: num, percentile\_role: num, role\_median: num?, description: str} \\
-\code{FilterOptions} & {\footnotesize domains: str[], competitions: str[], seasons: str[]} \\
-\code{HealthResponse} & {\footnotesize status: str, version: str} \\
-\code{HeatmapResponse} & {\footnotesize player: PlayerSummary, bands: int, lanes: int, band\_length\_yards: num, lane\_width\_yards: num, shares: num[][]} \\
-\code{Misfit} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, predicted\_role: str, predicted\_label: str, confidence: num} \\
-\code{MisfitsResponse} & {\footnotesize competition: str?, min\_confidence: num, count: int, results: Misfit[]} \\
-\code{ModelCard} & {\footnotesize version: str, created\_at: str?, model: obj, data: obj, metrics: obj, registry: obj, intended\_use: str, limitations: str[], biases: str[]} \\
-\code{ModelInfo} & {\footnotesize model\_name: str, alias: str, version: str?, run\_id: str?, family: str?, git\_commit: str?, metrics: obj, loaded\_at: str?, bundle\_source: str?} \\
-\code{ModelVersionInfo} & {\footnotesize version: str, aliases: str[], status: str, created\_at: str?, run\_id: str?, tags: obj} \\
-\code{PipelineDag} & {\footnotesize nodes: DagNode[], edges: DagEdge[]} \\
-\code{PipelineRun} & {\footnotesize run\_id: str, stage: str, status: str, pipeline\_run\_id: str?, started\_at: str?, finished\_at: str?, duration\_s: num?, git\_commit: str?, host\_os: str?, metrics: obj, error: str?} \\
-\code{PipelineRunsResponse} & {\footnotesize count: int, runs: PipelineRun[]} \\
-\code{PlayerProfile} & {\footnotesize player: PlayerSummary, primary\_position: str?, role\_share: num, role\_minutes: obj, features: FeatureValue[]} \\
-\code{PlayerSearchResponse} & {\footnotesize query: str, count: int, results: PlayerSummary[]} \\
-\code{PlayerSummary} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str} \\
-\code{PredictRequest} & {\footnotesize stats: PlayerStats, player\_name: str?} \\
-\code{PredictionResponse} & {\footnotesize predicted\_role: str, role\_label: str, role\_description: str, confidence: num, alternatives: RoleProbability[], probabilities: RoleProbability[], explanation: FeatureContribution[], explanation\_method: str, model\_version: str?, player\_key: str?, player\_name: str?, actual\_role: str?} \\
-\code{ReadyResponse} & {\footnotesize ready: bool, checks: obj, detail: obj} \\
-\code{RoleInfo} & {\footnotesize role: str, label: str, description: str, count: int} \\
-\code{RoleProbability} & {\footnotesize role: str, label: str, probability: num} \\
-\code{RoleProfile} & {\footnotesize role: str, label: str, description: str, count: int, features: RoleProfileFeature[]} \\
-\code{RoleProfileFeature} & {\footnotesize feature: str, label: str, group: str, median: num, p25: num, p75: num, description: str} \\
-\code{RollbackRequest} & {\footnotesize version: int?} \\
-\code{RollbackResponse} & {\footnotesize previous\_champion: str?, new\_champion: str, message: str} \\
-\code{RunnerRun} & {\footnotesize pipeline\_run\_id: str, reason: str, source: str, retrain: bool, status: str, started\_at: str?, finished\_at: str?, duration\_s: num?, exit\_code: int?} \\
-\code{RunnerStatus} & {\footnotesize available: bool, message: str?, running: bool, cooldown\_remaining\_s: num, current: RunnerRun?, history: RunnerRun[]} \\
-\code{SimilarPlayer} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, similarity: num} \\
-\code{SimilarPlayersResponse} & {\footnotesize player\_key: str, same\_role: bool, results: SimilarPlayer[]} \\
-\code{StageSummary} & {\footnotesize stage: str, last\_status: str?, last\_run\_at: str?, last\_duration\_s: num?, successes: int, failures: int, last\_error: str?, metrics: obj} \\
-\code{StatDifference} & {\footnotesize feature: str, label: str, group: str, value\_a: num, value\_b: num, difference\_sd: num} \\
-\code{TimelinePoint} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, predicted\_role: str?, probabilities: RoleProbability[]} \\
-\code{TimelineResponse} & {\footnotesize player\_id: int, player\_name: str, seasons: TimelinePoint[]} \\
-\code{TriggerRequest} & {\footnotesize reason: str, retrain: bool} \\
-\code{TriggerResponse} & {\footnotesize accepted: bool, message: str, pipeline\_run\_id: str?} \\
-  \bottomrule
-\end{longtable}}
-
-\section{PlayerStats: the 46 model inputs}
-\label{lld:sec-stats}
-
-\code{POST /predict} takes \code{\{"stats": PlayerStats, "player\_name": str?\}}. All 46 fields
-are required numbers within these ranges (\code{\_p90} = per 90 minutes; shares and rates are
-0--1; \code{avg\_x} is pitch depth in yards).
-
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}lr@{\hspace{3mm}}lr@{\hspace{3mm}}lr@{}}
-  \caption{Fields of \code{PlayerStats} and their allowed ranges.}
-  \label{lld:tab-stats}\\
-  \headrow \fhead{Field} & \fhead{Range} & \fhead{Field} & \fhead{Range} & \fhead{Field} & \fhead{Range} \\
-  \endfirsthead
-\code{goals\_p90} & 0--5 & \code{progressive\_carries\_p90} & 0--40 & \code{final\_third\_entries\_p90} & 0--60 \\
-\code{npxg\_p90} & 0--5 & \code{dribbles\_att\_p90} & 0--30 & \code{box\_entries\_p90} & 0--40 \\
-\code{shots\_p90} & 0--20 & \code{dribble\_success} & 0--1 & \code{xt\_added\_p90} & -2--3 \\
-\code{shots\_on\_target\_p90} & 0--10 & \code{ball\_losses\_p90} & 0--30 & \code{pass\_share} & 0--1 \\
-\code{touches\_in\_box\_p90} & 0--40 & \code{tackles\_p90} & 0--20 & \code{receive\_share} & 0--1 \\
-\code{key\_passes\_p90} & 0--15 & \code{interceptions\_p90} & 0--20 & \code{betweenness} & 0--1 \\
-\code{assists\_p90} & 0--5 & \code{clearances\_p90} & 0--40 & \code{zone\_entropy} & 0--1 \\
-\code{passes\_att\_p90} & 0--200 & \code{blocks\_p90} & 0--20 & \code{def\_third\_share} & 0--1 \\
-\code{pass\_completion} & 0--1 & \code{pressures\_p90} & 0--80 & \code{att\_third\_share} & 0--1 \\
-\code{progressive\_passes\_p90} & 0--50 & \code{ball\_recoveries\_p90} & 0--40 & \code{central\_share} & 0--1 \\
-\code{long\_passes\_p90} & 0--60 & \code{aerials\_won\_p90} & 0--30 & \code{counterpressures\_p90} & 0--40 \\
-\code{crosses\_p90} & 0--30 & \code{fouls\_committed\_p90} & 0--10 & \code{high\_regains\_p90} & 0--30 \\
-\code{through\_balls\_p90} & 0--10 & \code{avg\_x} & 0--120 & \code{xa\_p90} & 0--3 \\
-\code{passes\_into\_box\_p90} & 0--20 & \code{avg\_width} & 0--40 & \code{avg\_shot\_distance} & 0--130 \\
-\code{receipts\_p90} & 0--200 & \code{std\_x} & 0--60 & & \\
-\code{carries\_p90} & 0--150 & \code{std\_y} & 0--40 & & \\
+\addlinespace\multicolumn{4}{@{}l}{\textit{Health}} \\
+\api{GET}{/health} & Liveness: the process is up & -- & {\footnotesize HealthResponse} \newline 200 \\
+\api{GET}{/ready} & Readiness: bundle loaded and model server up & -- & {\footnotesize ReadyResponse} \newline 200 \\
+\addlinespace\multicolumn{4}{@{}l}{\textit{Players}} \\
+\api{GET}{/players} & Search player-seasons by player or team name & query (len $\leq$100); limit (1--100, def.\ 20); domain; competition; season & {\footnotesize PlayerSearchResponse} \newline 200, 422, 503 \\
+\api{GET}{/players/\{key\}} & Full profile with percentiles & -- & {\footnotesize PlayerProfile} \newline 200, 404, 422, 503 \\
+\api{GET}{/players/\{key\}/similar} & Most similar player-seasons (cosine) & k (1--50, def.\ 10); same\_role (def.\ false); domain; competition; season & {\footnotesize SimilarPlayersResponse} \newline 200, 404, 422, 503 \\
+\api{GET}{/players/\{key\}/heatmap} & Touch shares on an 18-zone grid & -- & {\footnotesize HeatmapResponse} \newline 200, 404, 422, 503 \\
+\api{GET}{/players/\{key\}/timeline} & Every season of the player with role probabilities & -- & {\footnotesize TimelineResponse} \newline 200, 404, 422, 503 \\
+\api{GET}{/compare} & Two player-seasons side by side & a (len $\leq$64); b (len $\leq$64) & {\footnotesize CompareResponse} \newline 200, 400, 404, 422, 503 \\
+\api{GET}{/filters} & Values for the domain, competition and season filters & -- & {\footnotesize FilterOptions} \newline 200, 503 \\
+\addlinespace\multicolumn{4}{@{}l}{\textit{Prediction and roles}} \\
+\api{POST}{/predict} & Role of statistics typed in (all 46 features) & body PredictRequest & {\footnotesize PredictionResponse} \newline 200, 422, 502, 503 \\
+\api{GET}{/players/\{key\}/predict} & Role of a known player-season & -- & {\footnotesize PredictionResponse} \newline 200, 404, 422, 502, 503 \\
+\api{GET}{/features} & Model features with ranges and defaults & -- & {\footnotesize FeatureInfo[]} \newline 200, 503 \\
+\api{GET}{/roles} & The seven roles & -- & {\footnotesize RoleInfo[]} \newline 200, 503 \\
+\api{GET}{/roles/\{role\}/profile} & Typical stat sheet of a role & -- & {\footnotesize RoleProfile} \newline 200, 404, 422, 503 \\
+\api{GET}{/insights/misfits} & Players whose predicted role differs from the played one & competition; min\_confidence (0--1, def.\ 0.6); limit (1--200, def.\ 50) & {\footnotesize MisfitsResponse} \newline 200, 404, 422, 503 \\
+\addlinespace\multicolumn{4}{@{}l}{\textit{Model registry}} \\
+\api{GET}{/model/info} & Served model: version, run, commit, metrics & -- & {\footnotesize ModelInfo} \newline 200 \\
+\api{GET}{/models/versions} & Registered versions and aliases & -- & {\footnotesize ModelVersionInfo[]} \newline 200, 502 \\
+\api{GET}{/models/\{version\}/card} & Model card of one version & -- & {\footnotesize ModelCard} \newline 200, 404, 422 \\
+\api{POST}{/models/rollback} & Move champion to an earlier version & body RollbackRequest & {\footnotesize RollbackResponse} \newline 200, 400, 404, 422 \\
+\addlinespace\multicolumn{4}{@{}l}{\textit{Pipeline and monitoring}} \\
+\api{GET}{/pipeline/dag} & DVC stages with last status & -- & {\footnotesize PipelineDag} \newline 200 \\
+\api{GET}{/pipeline/runs} & Stage executions from MLflow & limit (1--500, def.\ 50); status & {\footnotesize PipelineRunsResponse} \newline 200, 422, 502 \\
+\api{GET}{/pipeline/stages} & Successes, failures and last error per stage & -- & {\footnotesize StageSummary[]} \newline 200, 502 \\
+\api{POST}{/pipeline/trigger} & Start a pipeline run (202; accepted false if busy) & body TriggerRequest & {\footnotesize TriggerResponse} \newline 202 \\
+\api{GET}{/pipeline/runner} & Runner state, cool-down and history & -- & {\footnotesize RunnerStatus} \newline 200 \\
+\api{POST}{/alerts} & Alertmanager webhook; drift alert starts retraining & body AlertmanagerWebhook & {\footnotesize AlertAck} \newline 200, 422 \\
+\api{GET}{/monitoring/drift} & PSI per feature on recent inputs & -- & {\footnotesize DriftReport} \newline 200, 503 \\
   \bottomrule
 \end{longtable}}
 
@@ -192,10 +99,10 @@ are required numbers within these ranges (\code{\_p90} = per 90 minutes; shares 
 \chapter{Internal interfaces}
 \label{lld:ch-internal}
 
-\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+\begin{description}[style=nextline, leftmargin=1.4em, font=\bfseries]
   \item[Model server] \code{POST /invocations} on \code{model-server:5001} serves the model with the alias
     \code{champion}. Input: one row in MLflow's
-    \code{dataframe\_split} format with all 46 features as floats. Output: per row
+    \code{dataframe\_split} format, all 46 features as floats. Output: per row
     \code{predicted\_role}, \code{confidence}, \code{explanation\_method} (\code{linear} or
     \code{shap}), \code{prob\_\_<ROLE>} and \code{contrib\_\_<feature>}. \code{GET /ping}
     reports health. A row-count mismatch is returned to the UI as 502.
@@ -203,3 +110,6 @@ are required numbers within these ranges (\code{\_p90} = per 90 minutes; shares 
     \code{accepted}, 409 while a run is active and 429 inside the 30-minute alert cool-down;
     \code{GET /status} and \code{GET /health}. Called only by the backend.
 \end{description}
+
+% The data models follow the interfaces; the complete report moves them to an appendix.
+\iffiqfull\else\input{body/lld_models}\fi

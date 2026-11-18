@@ -11,7 +11,9 @@ FootballIQ predicts which of seven tactical roles a footballer plays (\role{CB},
 \role{DM}, \role{CM}, \role{AM}, \role{W}, \role{CF}) from StatsBomb Open Data match statistics.
 Every box in \cref{arch:fig-arch} is a separate container in \file{docker-compose.yml}:
 \code{docker compose up -d} starts nine services, and the \code{pipeline} service (profile
-\code{tools}) runs on demand. Design reasons are in Document 2, endpoint contracts in Document 3.
+\code{tools}) runs on demand. \iffiqfull The reasons behind the design are in
+\cref{hld:ch-goals} and the endpoint contracts in \cref{lld:ch-conv}.\else The reasons behind
+the design are in the High-Level Design and the endpoint contracts in the Low-Level Design.\fi
 
 \begin{figure}[htbp]
   \centering
@@ -26,13 +28,16 @@ Every box in \cref{arch:fig-arch} is a separate container in \file{docker-compos
 \chapter{Building blocks}
 \label{arch:ch-blocks}
 
+\Cref{arch:tab-blocks} describes each block of \cref{arch:fig-arch} with its container port and
+Docker image.
+
 {\small
-\begin{longtable}{@{}P{31mm}P{94mm}P{28mm}@{}}
+\begin{longtable}{@{}P{32mm}P{88mm}P{33mm}@{}}
   \caption{The blocks of \cref{arch:fig-arch}.}
   \label{arch:tab-blocks}\\
-  \headrow \fhead{Block} & \fhead{What it does} & \fhead{Port, image} \\
+  \toprule \textbf{Block} & \textbf{What it does} & \textbf{Port, image} \\ \midrule
   \endfirsthead
-  \headrow \fhead{Block} & \fhead{What it does} & \fhead{Port, image} \\
+  \toprule \textbf{Block} & \textbf{What it does} & \textbf{Port, image} \\ \midrule
   \endhead
   Streamlit UI\newline\file{frontend/} & The only part a user sees: Role Finder, Player Profile,
     Similar Players, Compare Players, Out of Position, Role Explorer, Pipeline Console, Help.
@@ -57,8 +62,8 @@ Every box in \cref{arch:fig-arch} is a separate container in \file{docker-compos
   Pipeline runner\newline\file{pipelines/runner/} & Runs the pipeline on request from the console
     or a drift alert. One run at a time (409 otherwise), 30-minute cool-down for alert runs (429).
     & 8100\newline\code{footballiq-ml} \\
-  DVC remote & Local folder \archstore\code{/dvc-remote} holding raw data, tables and models. No
-    cloud service. & none \\
+  DVC remote & A plain folder, \archstore\code{/dvc-remote}, on the same disk, holding raw data,
+    tables and models. No cloud service and no redundancy. & none \\
   Prometheus & Scrapes the \code{/metrics} endpoint of all nine services every 10\,s and
     evaluates nine alert rules, among them \code{FeatureDriftHigh} (max PSI $> 0.2$ for 1 min).
     & 9090\newline\code{prom/prometheus} \\
@@ -83,29 +88,38 @@ Every box in \cref{arch:fig-arch} is a separate container in \file{docker-compos
 \chapter{Main flows}
 \label{arch:ch-flows}
 
-\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
-  \item[Prediction] UI $\rightarrow$ \api{GET}{/players/\{key\}/predict} or \api{POST}{/predict}
-    $\rightarrow$ backend validates and builds the 46-feature vector $\rightarrow$ model server
-    \code{/invocations} $\rightarrow$ backend adds alternatives, records metrics and the drift
-    window $\rightarrow$ UI shows the role card.
-  \item[Training and deployment] \code{dvc repro} runs the DAG; \code{train} picks the best model
-    by grouped cross-validated macro-F1; \code{register} creates a registry version and moves
-    \code{champion} only if the model passes acceptance and beats the current champion; the model
-    server and backend reload.
-  \item[Drift-triggered retraining] PSI above 0.2 for a minute $\rightarrow$ Prometheus alert
-    $\rightarrow$ Alertmanager $\rightarrow$ backend webhook $\rightarrow$ runner retrains
-    $\rightarrow$ new champion only if it passes the same gate.
-  \item[Rollback] The console (or \code{python -m pipelines.rollback --to-version N}) moves
-    \code{champion} to an earlier version; the model server reloads it within seconds.
+\begin{description}[style=nextline, leftmargin=1.4em, font=\bfseries]
+  \item[Prediction] The UI calls \api{GET}{/players/\{key\}/predict} for a known player or
+    \api{POST}{/predict} for typed-in statistics. The backend validates the input, builds the
+    46-feature vector and sends it to the model server's \code{/invocations}. It then adds the
+    alternative roles, records the metrics and the input for drift, and returns the result, which
+    the UI shows as the role card.
+  \item[Training and deployment] \code{dvc repro} runs the DAG. The \code{train} stage picks the
+    model with the best grouped cross-validated macro-F1, and \code{register} adds it to the
+    registry. The \code{champion} alias only moves to it if it passes the acceptance criteria and
+    beats the current champion by at least 0.005 macro-F1, after which the model server and
+    backend reload.
+  \item[Drift-triggered retraining] When the PSI of a feature stays above 0.2 for a minute,
+    Prometheus raises an alert. Alertmanager sends it to the backend webhook, which asks the
+    pipeline runner to retrain. The runner refuses if files are uncommitted, and the new model
+    is only served if it passes the same gate. The limits of this loop are discussed in
+    \iffiqfull\cref{hld:ch-limits}\else the High-Level Design\fi.
+  \item[Rollback] The Pipeline Console (or \code{python -m pipelines.rollback --to-version N})
+    moves \code{champion} back to an earlier version. The backend loads the new version at once
+    when the rollback comes through the API (within 60\,s for the command line). The model
+    server checks the alias every 30\,s and then restarts in about 5\,s, so the switch takes up
+    to about 35\,s. In that window the backend already reports the new version while the old
+    model still answers. Versions with the same feature list (all current versions use the same
+    46 features) keep working; otherwise predictions fail until the model server has switched.
 \end{description}
 
 % =====================================================================================
 \chapter{Loose coupling}
 \label{arch:ch-coupling}
 
-Frontend and backend are separate images and services joined only by REST. All calls go through
-\file{frontend/ui/api\_client.py}; the base URL comes from the environment variable
-\code{API\_BASE\_URL} (\code{http://backend:8000/api/v1} in Compose). The frontend image contains
+Frontend and backend are separate images and services joined only by REST. The client module
+\file{frontend/ui/}\allowbreak\file{api\_client.py} makes every call. Its base URL comes from the environment variable
+\code{API\_BASE\_URL} ({\small\nolinkurl{http://backend:8000/api/v1}} in Compose). The frontend image contains
 only \file{frontend/ui}, so it cannot import backend or model code. Timeouts and HTTP errors
 become one error type that the UI shows as a message, never a crash.
 
@@ -115,7 +129,8 @@ become one error type that the UI shows as a message, never a crash.
 
 Everything is defined in \file{docker-compose.yml}; machine-specific values (store folder, image
 tag, host ports) come from \file{.env}. Health checks give the start order \code{mlflow},
-\code{model-server}, \code{backend}, \code{frontend}. The four images are on Docker Hub as
+\code{model-server}, \code{backend}, \code{frontend}. The source is on GitHub
+(\href{\fiqrepourl}{\nolinkurl{github.com/MohdAseel/footballiq}}); the four images are on Docker Hub as
 \code{mohdaseel/footballiq-\{ml,backend,frontend,mlflow\}}, tagged \code{latest} and with the Git
 short SHA.
 
@@ -130,7 +145,7 @@ docker compose down                                        # stop; data is kept
   \caption{Where data, models and state live.}
   \label{arch:tab-storage}
   \begin{tabularx}{\linewidth}{@{}P{58mm}L@{}}
-    \headrow \fhead{Location} & \fhead{Content} \\
+    \toprule \textbf{Location} & \textbf{Content} \\ \midrule
     \file{data/}, \file{models/} & Raw data, tables, model and serving bundle; DVC outputs \\
     \file{reports/} & Stage reports and metrics, tracked by Git \\
     \archstore\code{/dvc-remote} & DVC remote: copies of all DVC outputs \\

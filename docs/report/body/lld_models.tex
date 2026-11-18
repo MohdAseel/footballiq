@@ -1,0 +1,101 @@
+% Data models of the REST API. Included by the LLD and, as an appendix, by the full report.
+% =====================================================================================
+\chapter{Data models}
+\label{lld:ch-models}
+
+Fields are listed as \code{name: type}; \code{?} marks a nullable field and \code{[]} a list.
+
+{\small
+\begin{longtable}{@{}P{42mm}P{111mm}@{}}
+  \caption{Request and response models.}
+  \label{lld:tab-models}\\
+  \toprule \textbf{Model} & \textbf{Fields} \\ \midrule
+  \endfirsthead
+  \toprule \textbf{Model} & \textbf{Fields} \\ \midrule
+  \endhead
+\code{AlertAck} & {\footnotesize received: int, retrain\_triggered: bool, message: str} \\
+\code{AlertmanagerAlert} & {\footnotesize status: str, labels: obj, annotations: obj} \\
+\code{AlertmanagerWebhook} & {\footnotesize status: str, alerts: AlertmanagerAlert[]} \\
+\code{CompareResponse} & {\footnotesize a: PlayerProfile, b: PlayerProfile, probabilities\_a: RoleProbability[], probabilities\_b: RoleProbability[], differences: StatDifference[], similarity: num} \\
+\code{DagEdge} & {\footnotesize source: str, target: str} \\
+\code{DagNode} & {\footnotesize id: str, status: str?} \\
+\code{DriftReport} & {\footnotesize window\_size: int, min\_samples: int, threshold: num, ready: bool, max\_psi: num?, drifted\_features: str[], psi: obj} \\
+\code{FeatureContribution} & {\footnotesize feature: str, label: str, group: str, value: num, contribution: num, direction: str, role\_median: num?, description: str} \\
+\code{FeatureInfo} & {\footnotesize feature: str, label: str, group: str, description: str, min: num, max: num, default: num, typical\_low: num, typical\_high: num} \\
+\code{FeatureValue} & {\footnotesize feature: str, label: str, group: str, value: num, percentile\_all: num, percentile\_role: num, role\_median: num?, description: str} \\
+\code{FilterOptions} & {\footnotesize domains: str[], competitions: str[], seasons: str[]} \\
+\code{HealthResponse} & {\footnotesize status: str, version: str} \\
+\code{HeatmapResponse} & {\footnotesize player: PlayerSummary, bands: int, lanes: int, band\_length\_yards: num, lane\_width\_yards: num, shares: num[][]} \\
+\code{Misfit} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, predicted\_role: str, predicted\_label: str, confidence: num} \\
+\code{MisfitsResponse} & {\footnotesize competition: str?, min\_confidence: num, count: int, results: Misfit[]} \\
+\code{ModelCard} & {\footnotesize version: str, created\_at: str?, model: obj, data: obj, metrics: obj, registry: obj, intended\_use: str, limitations: str[], biases: str[]} \\
+\code{ModelInfo} & {\footnotesize model\_name: str, alias: str, version: str?, run\_id: str?, family: str?, git\_commit: str?, metrics: obj, loaded\_at: str?, bundle\_source: str?} \\
+\code{ModelVersionInfo} & {\footnotesize version: str, aliases: str[], status: str, created\_at: str?, run\_id: str?, tags: obj} \\
+\code{PipelineDag} & {\footnotesize nodes: DagNode[], edges: DagEdge[]} \\
+\code{PipelineRun} & {\footnotesize run\_id: str, stage: str, status: str, pipeline\_run\_id: str?, started\_at: str?, finished\_at: str?, duration\_s: num?, git\_commit: str?, host\_os: str?, metrics: obj, error: str?} \\
+\code{PipelineRunsResponse} & {\footnotesize count: int, runs: PipelineRun[]} \\
+\code{PlayerProfile} & {\footnotesize player: PlayerSummary, primary\_position: str?, role\_share: num, role\_minutes: obj, features: FeatureValue[]} \\
+\code{PlayerSearchResponse} & {\footnotesize query: str, count: int, results: PlayerSummary[]} \\
+\code{PlayerSummary} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str} \\
+\code{PredictRequest} & {\footnotesize stats: PlayerStats, player\_name: str?} \\
+\code{PredictionResponse} & {\footnotesize predicted\_role: str, role\_label: str, role\_description: str, confidence: num, alternatives: RoleProbability[], probabilities: RoleProbability[], explanation: FeatureContribution[], explanation\_method: str, model\_version: str?, player\_key: str?, player\_name: str?, actual\_role: str?} \\
+\code{ReadyResponse} & {\footnotesize ready: bool, checks: obj, detail: obj} \\
+\code{RoleInfo} & {\footnotesize role: str, label: str, description: str, count: int} \\
+\code{RoleProbability} & {\footnotesize role: str, label: str, probability: num} \\
+\code{RoleProfile} & {\footnotesize role: str, label: str, description: str, count: int, features: RoleProfileFeature[]} \\
+\code{RoleProfileFeature} & {\footnotesize feature: str, label: str, group: str, median: num, p25: num, p75: num, description: str} \\
+\code{RollbackRequest} & {\footnotesize version: int?} \\
+\code{RollbackResponse} & {\footnotesize previous\_champion: str?, new\_champion: str, message: str} \\
+\code{RunnerRun} & {\footnotesize pipeline\_run\_id: str, reason: str, source: str, retrain: bool, status: str, started\_at: str?, finished\_at: str?, duration\_s: num?, exit\_code: int?} \\
+\code{RunnerStatus} & {\footnotesize available: bool, message: str?, running: bool, cooldown\_remaining\_s: num, current: RunnerRun?, history: RunnerRun[]} \\
+\code{SimilarPlayer} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, similarity: num} \\
+\code{SimilarPlayersResponse} & {\footnotesize player\_key: str, same\_role: bool, results: SimilarPlayer[]} \\
+\code{StageSummary} & {\footnotesize stage: str, last\_status: str?, last\_run\_at: str?, last\_duration\_s: num?, successes: int, failures: int, last\_error: str?, metrics: obj} \\
+\code{StatDifference} & {\footnotesize feature: str, label: str, group: str, value\_a: num, value\_b: num, difference\_sd: num} \\
+\code{TimelinePoint} & {\footnotesize player\_key: str, player\_name: str, team\_name: str?, competition\_name: str?, season\_name: str?, minutes: num, matches: int, role: str, role\_label: str, predicted\_role: str?, probabilities: RoleProbability[]} \\
+\code{TimelineResponse} & {\footnotesize player\_id: int, player\_name: str, seasons: TimelinePoint[]} \\
+\code{TriggerRequest} & {\footnotesize reason: str, retrain: bool} \\
+\code{TriggerResponse} & {\footnotesize accepted: bool, message: str, pipeline\_run\_id: str?} \\
+  \bottomrule
+\end{longtable}}
+
+\section{PlayerStats: the 46 model inputs}
+\label{lld:sec-stats}
+
+\code{POST /predict} takes \code{\{"stats": PlayerStats, "player\_name": str?\}}. All 46 fields
+are required numbers within these ranges (\code{\_p90} = per 90 minutes; shares and rates are
+0--1; \code{avg\_x} is pitch depth in yards).
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}lr@{\hspace{10mm}}lr@{}}
+  \caption{Fields of \code{PlayerStats} and their allowed ranges.}
+  \label{lld:tab-stats}\\
+  \toprule \textbf{Field} & \textbf{Range} & \textbf{Field} & \textbf{Range} \\ \midrule
+  \endfirsthead
+\code{goals\_p90} & 0--5 & \code{blocks\_p90} & 0--20 \\
+\code{npxg\_p90} & 0--5 & \code{pressures\_p90} & 0--80 \\
+\code{shots\_p90} & 0--20 & \code{ball\_recoveries\_p90} & 0--40 \\
+\code{shots\_on\_target\_p90} & 0--10 & \code{aerials\_won\_p90} & 0--30 \\
+\code{touches\_in\_box\_p90} & 0--40 & \code{fouls\_committed\_p90} & 0--10 \\
+\code{key\_passes\_p90} & 0--15 & \code{avg\_x} & 0--120 \\
+\code{assists\_p90} & 0--5 & \code{avg\_width} & 0--40 \\
+\code{passes\_att\_p90} & 0--200 & \code{std\_x} & 0--60 \\
+\code{pass\_completion} & 0--1 & \code{std\_y} & 0--40 \\
+\code{progressive\_passes\_p90} & 0--50 & \code{final\_third\_entries\_p90} & 0--60 \\
+\code{long\_passes\_p90} & 0--60 & \code{box\_entries\_p90} & 0--40 \\
+\code{crosses\_p90} & 0--30 & \code{xt\_added\_p90} & -2--3 \\
+\code{through\_balls\_p90} & 0--10 & \code{pass\_share} & 0--1 \\
+\code{passes\_into\_box\_p90} & 0--20 & \code{receive\_share} & 0--1 \\
+\code{receipts\_p90} & 0--200 & \code{betweenness} & 0--1 \\
+\code{carries\_p90} & 0--150 & \code{zone\_entropy} & 0--1 \\
+\code{progressive\_carries\_p90} & 0--40 & \code{def\_third\_share} & 0--1 \\
+\code{dribbles\_att\_p90} & 0--30 & \code{att\_third\_share} & 0--1 \\
+\code{dribble\_success} & 0--1 & \code{central\_share} & 0--1 \\
+\code{ball\_losses\_p90} & 0--30 & \code{counterpressures\_p90} & 0--40 \\
+\code{tackles\_p90} & 0--20 & \code{high\_regains\_p90} & 0--30 \\
+\code{interceptions\_p90} & 0--20 & \code{xa\_p90} & 0--3 \\
+\code{clearances\_p90} & 0--40 & \code{avg\_shot\_distance} & 0--130 \\
+  \bottomrule
+\end{longtable}}
+

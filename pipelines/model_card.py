@@ -14,7 +14,11 @@ LIMITATIONS = [
     "Men's football only; women's competitions are not part of the training data.",
     "Roles come from the position a player was listed in for most minutes, so tactical nuance "
     "inside a role (for example a ball-playing centre-back) is not a separate class.",
-    "Attacking midfielders are the smallest class, so their predictions are the least reliable.",
+    "Attacking midfielders (AM) are the least reliable role: the rarest class, with the least "
+    "stable label (AM players also play as winger, central midfielder or striker, depending on "
+    "the formation) and statistics that overlap those roles. Balanced class weights keep AM "
+    "recall up at the cost of other attacking players being predicted as AM. Treat an AM "
+    "prediction with a low match percentage as a hint and check the next most likely roles.",
     "Per-90 statistics from fewer than about 450 minutes (270 in tournaments) are excluded "
     "because they are too noisy.",
 ]

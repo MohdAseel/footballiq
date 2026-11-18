@@ -42,7 +42,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, generate_late
 from pydantic import BaseModel, ConfigDict, Field
 
 from pipelines.common.logging_utils import get_logger
-from pipelines.common.stage import republish_latest
+from pipelines.tools.republish_metrics import republish_latest
 
 logger = get_logger("pipeline-runner")
 

@@ -262,16 +262,18 @@ def test_republish_pushes_latest_record_per_stage(tmp_path, monkeypatch) -> None
     """After a Pushgateway restart the last run of every stage is pushed again, with its time."""
     import json
 
-    from pipelines.common import stage
+    from pipelines.tools import republish_metrics as tool
 
     history = tmp_path / "pipeline_history.jsonl"
     rows = [{"stage": "train", "status": "failed", "finished_at": "2026-11-14T10:00:00+00:00"},
             {"stage": "fetch", "status": "success", "finished_at": "2026-11-14T09:00:00+00:00"},
             {"stage": "train", "status": "success", "finished_at": "2026-11-14T11:00:00+00:00"}]
     history.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
-    pushed = []
-    monkeypatch.setattr(stage, "_push_metrics", pushed.append)
-    assert stage.republish_latest(history) == 2
+    pushed, real_push = [], tool.push_record
+    monkeypatch.setattr(tool, "push_record", lambda record: pushed.append(record) or True)
+    assert tool.republish_latest(history) == 2
     assert {r["stage"]: r["status"] for r in pushed} == {"train": "success", "fetch": "success"}
-    assert stage._finished_ts(rows[2]) == 1_794_654_000.0      # 2026-11-14 11:00 UTC
-    assert stage.republish_latest(tmp_path / "missing.jsonl") == 0
+    assert tool.finished_ts(rows[2]) == 1_794_654_000.0      # 2026-11-14 11:00 UTC
+    assert tool.republish_latest(tmp_path / "missing.jsonl") == 0
+    monkeypatch.delenv("PUSHGATEWAY_URL", raising=False)
+    assert real_push(rows[0]) is False                        # no Pushgateway configured

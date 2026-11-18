@@ -27,7 +27,7 @@
   "cv_top2_accuracy": 0.96341,
   "cv_top2_accuracy_std": 0.01309,
   "experiment_id": "2",
-  "explanation_latency_ms": 0.42,
+  "explanation_latency_ms": 0.49,
   "feature_groups": [
     "attacking",
     "passing",
@@ -41,11 +41,11 @@
     "pressing",
     "chance"
   ],
-  "final_fit_seconds": 0.08,
-  "git_commit": "b1a345d58e11996a8f9dcfd562a881d36cfabb6d",
+  "final_fit_seconds": 0.066,
+  "git_commit": "6bd54ae756bb708356d9d44be8315998bb1e0e1b",
   "git_dirty": false,
-  "model_uri": "models:/m-4f991e96742d4a818270af6302c02e85",
+  "model_uri": "models:/m-634bc20d452443f4b9c8e0af9b6b0a8d",
   "n_features": 46,
-  "run_id": "cc0dd7559f9741249b3efe9ac5510e6c",
+  "run_id": "1540e1b884c443738fd12b4ece429591",
   "train_rows": 2460
 }

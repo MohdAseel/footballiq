@@ -9,8 +9,8 @@ import streamlit as st
 from ui.components import (
     call,
     chart,
+    choose_player,
     footer,
-    player_label,
     probability_bars,
     radar_chart,
     setup_page,
@@ -34,7 +34,7 @@ def pick(client, label: str, key: str) -> dict | None:  # noqa: ANN001
         if results is not None:
             st.warning("No player found. Check the spelling or try the team name.")
         return None
-    return st.selectbox("Season", results, format_func=player_label, key=f"{key}_choice")
+    return choose_player(results, key, query)
 
 
 def main() -> None:

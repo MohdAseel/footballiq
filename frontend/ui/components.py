@@ -14,6 +14,7 @@ from ui.api_client import ApiClient, ApiError
 from ui.config import load_config
 from ui.keepy import sidebar_mascot
 from ui.metrics import PAGE_VIEWS, UI_ERRORS, start_metrics_server
+from ui.moves import MOVES_CSS, move_scene
 
 # Design tokens: a football sticker album. Indigo ink on a cool album page, white cards,
 # foil gold only for the role badge. Role colours encode the pitch: cool blues for defenders,
@@ -258,13 +259,17 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {{
   font-weight: 600; }}
 .stApp [data-baseweb="tab-highlight"] {{ background-color: var(--page, {PITCH}); height: 3px; }}
 /* Primary action: a gold foil sticker. */
-.stApp [data-testid="stBaseButton-primary"] {{ color: {INK}; border: 1px solid #B9861C;
+.stApp [data-testid="stBaseButton-primary"],
+.stApp [data-testid="stBaseButton-primaryFormSubmit"] {{ color: {INK}; border: 1px solid #B9861C;
   background: linear-gradient(180deg, #F3D06A 0%, {FOIL} 52%, #CF9B2C 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 8px 16px -10px rgba(140,98,16,.9); }}
-.stApp [data-testid="stBaseButton-primary"] p {{ color: {INK}; font-weight: 600; }}
-.stApp [data-testid="stBaseButton-primary"]:hover {{ border-color: #9C7016; color: {INK};
+.stApp [data-testid="stBaseButton-primary"] p,
+.stApp [data-testid="stBaseButton-primaryFormSubmit"] p {{ color: {INK}; font-weight: 600; }}
+.stApp [data-testid="stBaseButton-primary"]:hover,
+.stApp [data-testid="stBaseButton-primaryFormSubmit"]:hover {{ border-color: #9C7016; color: {INK};
   background: linear-gradient(180deg, #F7DA82 0%, #E9BD4E 52%, #D6A535 100%); }}
-.stApp [data-testid="stBaseButton-primary"]:focus-visible {{ outline: 3px solid {INK};
+.stApp [data-testid="stBaseButton-primary"]:focus-visible,
+.stApp [data-testid="stBaseButton-primaryFormSubmit"]:focus-visible {{ outline: 3px solid {INK};
   outline-offset: 2px; }}
 /* Menu: each page carries its colour swatch, so the menu doubles as a colour key. */
 section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ content: "";
@@ -338,6 +343,29 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]::before {{ con
 .stApp [data-testid="stMain"] {{ background: repeating-linear-gradient(90deg,
   rgba(255,255,255,.28) 0 90px, transparent 90px 180px); }}
 @media (prefers-reduced-motion: reduce) {{ .fiq-footer::before {{ animation: none; }} }}
+/* What the model did, above every result. */
+.fiq-model-note {{ margin: 0.2rem 0 0.2rem; padding: 0.55rem 0.9rem; border-radius: 10px;
+  background: {CARD}; border-left: 4px solid var(--page, {PITCH}); color: {INK};
+  font-size: 0.95rem; max-width: 95ch; scroll-margin-top: 4rem; }}
+[class*="fiq-anchor-"] {{ scroll-margin-top: 4rem; }}
+.fiq-latency {{ display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.55rem;
+  border-radius: 999px; background: {PAPER}; color: {INK}; font-size: 0.85rem;
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }}
+/* Search results: an open, scrollable list of rows instead of a dropdown. */
+.stApp [class*="st-key-fiq_results_"] {{ background: {CARD}; border-radius: 12px; }}
+.stApp [class*="st-key-fiq_results_"] [role="radiogroup"] {{ gap: 0.1rem; }}
+.stApp [class*="st-key-fiq_results_"] [role="radiogroup"] > div {{ width: 100%; margin: 0;
+  padding: 0.3rem 0.55rem; border-radius: 8px; cursor: pointer;
+  position: relative; align-self: stretch; box-sizing: border-box; }}
+/* The whole row, caption included, selects the player. */
+.stApp [class*="st-key-fiq_results_"] [role="radiogroup"] > div > label::after {{ content: "";
+  position: absolute; inset: 0; z-index: 1; }}
+.stApp [class*="st-key-fiq_results_"] [role="radiogroup"] > div:hover {{
+  background: color-mix(in srgb, var(--page, {PITCH}) 8%, {CARD}); }}
+.stApp [class*="st-key-fiq_results_"] [role="radiogroup"] > div:has(input:checked) {{
+  background: color-mix(in srgb, var(--page, {PITCH}) 15%, {CARD});
+  box-shadow: inset 3px 0 0 var(--page, {PITCH}); }}
+{MOVES_CSS}
 </style>
 """
 
@@ -381,6 +409,7 @@ PAGE_SUBTITLES = {
 def kickoff_intro() -> None:
     """Show the kick-off animation once per session (a ball rolls to the centre spot)."""
     if st.session_state.get("intro_shown"):
+        st.empty()      # keep the slot, so later elements keep their place and their state
         return
     st.session_state["intro_shown"] = True
     st.markdown('<div class="fiq-intro" aria-hidden="true"><div class="fiq-intro-ball"></div>'
@@ -453,9 +482,49 @@ def player_label(player: dict[str, Any]) -> str:
             f"{player['role_label']})")
 
 
+def _result_titles(results: list[dict[str, Any]]) -> list[str]:
+    """One unique line per search result: name, team, competition and season.
+
+    Streamlit tells radio options apart by their text, so two equal titles would select the
+    wrong player; a rare repeat gets a number.
+    """
+    titles: list[str] = []
+    for r in results:
+        where = ", ".join(str(x) for x in (r.get("team_name"), r.get("competition_name"),
+                                           r.get("season_name")) if x)
+        title = f"{r['player_name']} — {where}"
+        repeat = sum(t == title or t.startswith(f"{title} (") for t in titles)
+        titles.append(f"{title} ({repeat + 1})" if repeat else title)
+    return titles
+
+
+def choose_player(results: list[dict[str, Any]], key: str, query: str,
+                  remembered: str | None = None) -> dict[str, Any] | None:
+    """Show every search result as an open list to click; nothing is pre-selected.
+
+    A single match is selected straight away. The widget key includes the query, so a new
+    search starts with a fresh choice, while a player chosen earlier stays selected.
+    """
+    first_seen: dict[str, int] = {}
+    for r in results:                      # keep the search order of names, newest season first
+        first_seen.setdefault(r["player_name"], len(first_seen))
+    results = sorted(sorted(results, key=lambda r: str(r.get("season_name", "")), reverse=True),
+                     key=lambda r: first_seen[r["player_name"]])
+    titles = _result_titles(results)
+    keys = [r["player_key"] for r in results]
+    index = keys.index(remembered) if remembered in keys else (0 if len(results) == 1 else None)
+    count = f"{len(results)} players found" if len(results) > 1 else "1 player found"
+    with st.container(key=f"fiq_results_{key}", height=min(300, 58 + 50 * len(results))):
+        position = st.radio(f"{count}: click one to choose it", range(len(results)),
+                            index=index, format_func=lambda i: titles[i],
+                            captions=[f"Played as {r['role_label']}" for r in results],
+                            key=f"{key}_choice_{query.strip().lower()}")
+    return None if position is None else results[position]
+
+
 def player_picker(client: ApiClient, key: str = "picker") -> str | None:
-    """Search box + result list; remembers the chosen player across pages."""
-    search_col, choice_col = st.columns([2, 3], vertical_alignment="bottom")
+    """Search box + open result list; remembers the chosen player across pages."""
+    search_col, choice_col = st.columns([2, 3], vertical_alignment="top")
     query = search_col.text_input("Search a player by name or team", key=f"{key}_query",
                                   placeholder="e.g. Kanté, Özil, Juventus", max_chars=60)
     if not query.strip():
@@ -477,8 +546,11 @@ def player_picker(client: ApiClient, key: str = "picker") -> str | None:
     if not results:
         st.warning("No player found. Check the spelling or try the team name.")
         return None
-    choice = choice_col.selectbox("Choose the player", results, format_func=player_label,
-                                  key=f"{key}_choice")
+    remembered = (st.session_state.get("player") or {}).get("player_key")
+    with choice_col:
+        choice = choose_player(results, key, query, remembered)
+    if choice is None:
+        return None
     st.session_state["player"] = choice
     return choice["player_key"]
 
@@ -493,7 +565,7 @@ def _card_meta(prediction: dict[str, Any]) -> str:
     """Team, competition and season of the picked player, when the card shows one."""
     picked = st.session_state.get("player") or {}
     if not prediction.get("player_key") or picked.get("player_key") != prediction["player_key"]:
-        return "Statistics entered by hand"
+        return ""
     parts = [picked.get("team_name"), picked.get("competition_name"), picked.get("season_name")]
     return ", ".join(html.escape(str(x)) for x in parts if x)
 
@@ -517,18 +589,24 @@ def role_card(prediction: dict[str, Any]) -> None:
     """The result as a trading card: kit stripe, foil role badge, match score, stat rows."""
     role = prediction["predicted_role"]
     color = ROLE_COLORS.get(role, PITCH)
-    name = html.escape(prediction.get("player_name") or "Your player")
+    name = html.escape(prediction.get("player_name") or "")
+    meta = _card_meta(prediction)
+    # Typed-in statistics have no player: show the name only if one was given, no filler text.
+    heading = ((f'<div><p class="fiq-name">{name}</p>'
+                + (f'<p class="fiq-meta">{meta}</p>' if meta else "") + "</div>") if name else "")
     alternatives = prediction.get("alternatives") or []
     alt_items = "".join(f"<li><span>{html.escape(a['label'])}</span>"
                         f"<span>{a['probability']:.0%}</span></li>" for a in alternatives)
     alt_block = (f'<div><p class="fiq-muted" style="margin:0 0 .15rem">Could also play</p>'
                  f'<ul class="fiq-alt">{alt_items}</ul></div>') if alternatives else ""
+    scene = move_scene(role, color, _tint(color, 0.86))
+    kit_class = "fiq-kit mv-has" if scene else "fiq-kit"
     st.markdown(
         f'<div class="fiq-card" style="--role-color:{color};--role-tint:{_tint(color)}">'
-        f'<div class="fiq-kit"></div>'
+        f'<div class="{kit_class}">{scene}</div>'
         f'<div class="fiq-badge" aria-hidden="true"><span>{html.escape(role)}</span></div>'
         f'<div class="fiq-body">'
-        f'<div><p class="fiq-name">{name}</p><p class="fiq-meta">{_card_meta(prediction)}</p></div>'
+        f'{heading}'
         f'<div class="fiq-role"><b>{html.escape(prediction["role_label"])}</b>'
         f'<span><strong>{float(prediction["confidence"]):.0%}</strong><small>match</small></span>'
         f'</div>'
@@ -570,9 +648,11 @@ def formation_svg(prediction: dict[str, Any]) -> str:
         is_pick = role == predicted
         stroke = FOIL if is_pick else "#FFFFFF"
         for x, y in spots:
+            share = f"{prob:.0%}" if prob >= 0.005 else "<1%"   # every role gets its number
             label = (f'<text x="{x}" y="{y + radius + 3.4:.1f}" font-size="2.7" fill="#FFFFFF" '
-                     f'text-anchor="middle" font-weight="600">{prob:.0%}</text>'
-                     if prob >= 0.05 else "")
+                     f'fill-opacity="{1 if prob >= 0.05 else 0.8}" text-anchor="middle" '
+                     f'stroke="{PITCH_DEEP}" stroke-width="0.7" paint-order="stroke" '
+                     f'font-weight="600">{html.escape(share)}</text>')
             ring = (f'<circle class="fiq-f-ring" cx="{x}" cy="{y}" r="{radius:.1f}"/>'
                     if is_pick else "")
             parts.append(
@@ -642,8 +722,49 @@ def explanation_sentences(prediction: dict[str, Any]) -> list[str]:
     return sentences
 
 
-def show_prediction(prediction: dict[str, Any]) -> None:
-    """Full result in two balanced columns: card and role chances | pitch and reasons."""
+def model_note(prediction: dict[str, Any], n_features: int | None, manual: bool,
+               latency_ms: float | None = None) -> str:
+    """What the model did, shown above the result, with the time the answer took."""
+    count = f"{n_features} " if n_features else ""
+    version = prediction.get("model_version")
+    model = f"FootballIQ's role model (version {version})" if version else "FootballIQ's role model"
+    timing = (f' <span class="fiq-latency">Answered in {latency_ms:,.0f} ms</span>'
+              if latency_ms is not None else "")
+    if manual:
+        return (f"{model} predicted this role from the {count}statistics entered above, "
+                f"all per 90 minutes.{timing}")
+    name = html.escape(prediction.get("player_name") or "this player")
+    return (f"{model} predicted this role from {name}'s {count}season statistics, all per 90 "
+            "minutes. The position the player was listed in is not an input; it is shown only "
+            f"for comparison.{timing}")
+
+
+SCROLL_SCRIPT = """
+(() => {
+  const go = () => {
+    const target = document.querySelector(".fiq-anchor-%s");
+    if (target) target.scrollIntoView({behavior: "smooth", block: "start"});
+  };
+  setTimeout(go, 250);   // after the result has been laid out and the clicked button settles
+})();
+"""
+
+
+def show_prediction(prediction: dict[str, Any], anchor: str = "result", note: str = "",
+                    scroll: bool = False) -> None:
+    """Full result in two balanced columns: card and role chances | pitch and reasons.
+
+    ``note`` says what the model used; ``scroll`` brings the result into view once, right
+    after a new prediction (the script is a fixed string, so it passes the HTML sanitiser).
+    """
+    st.markdown(f'<div class="fiq-anchor-{anchor}"></div>', unsafe_allow_html=True)
+    if note:
+        st.markdown(f'<p class="fiq-model-note">{note}</p>', unsafe_allow_html=True)
+    if scroll:
+        nonce = st.session_state.get("scroll_nonce", 0) + 1
+        st.session_state["scroll_nonce"] = nonce
+        st.html(f'<span hidden data-nonce="{nonce}"></span>'
+                f"<script>{SCROLL_SCRIPT % anchor}</script>", unsafe_allow_javascript=True)
     left, right = st.columns([5, 7], gap="large")
     with left:
         role_card(prediction)

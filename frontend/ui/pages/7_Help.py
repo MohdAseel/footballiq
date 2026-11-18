@@ -24,11 +24,11 @@ fit best.
 | CF | Centre-Forward | Main goal scorer |
 
 ### How to use it
-1. **Role Finder → Existing player:** type part of a name or team, choose the player, press
-   *Find this player's role*.
+1. **Role Finder → Existing player:** type part of a name or team, press Enter and click the
+   player in the list; the role is predicted at once, with the time the answer took.
 2. **Role Finder → Enter statistics:** choose a starting template (for example *Typical
-   Winger*), change the numbers you know, press *Find the role*. Every box shows its allowed
-   range; values outside it cannot be entered.
+   Winger*) to see its role at once, then change the numbers you know and press *Find the
+   role*. Every box shows its allowed range; values outside it cannot be entered.
 3. **Player Profile:** radar chart and table showing how the player ranks (percentiles), a
    pitch heat map of where the player touches the ball, and how the role changed across
    seasons.

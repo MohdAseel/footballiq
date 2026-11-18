@@ -160,7 +160,8 @@ duration, status, throughput and error text in a separate experiment.
 |---|---|
 | Streamlit multipage app with Plotly | Fast to build, widgets restrict input to valid ranges, testable with `AppTest`. |
 | REST-only client with a configurable base URL | Loose coupling: the UI could be replaced without touching the backend. |
-| Visual identity of a football sticker album | Each result is a trading card with a role badge and the statistics that decided it; an animated pitch shows every role at its usual position, sized by probability, with the ball passed to the predicted role. Role colours encode the pitch (cool for defenders, warm for attackers). The same palette colours the app: each page is printed in one colour like an album page header (pitch green for Role Finder, full-back blue for Player Profile, winger red for Compare, all seven role colours as kit stripes on Role Explorer), section headings and tabs follow that colour, the menu shows each page's swatch, and the main action is a gold foil button. A footballer doing keepy-uppies in the menu's centre circle doubles as a keepy-up mini game (tap the ball to keep it in the air; inspired by the hidden Messenger football game), and faint mowing stripes and a rolling ball keep the football feel without distracting from the data. All of it runs in the browser (CSS, SVG and a small script), so it costs no server work and makes no requests. |
+| Visual identity of a football sticker album | Each result is a trading card with a role badge and the statistics that decided it; an animated pitch shows every role at its usual position, sized by probability, with the ball passed to the predicted role. Role colours encode the pitch (cool for defenders, warm for attackers). The same palette colours the app: each page is printed in one colour like an album page header (pitch green for Role Finder, full-back blue for Player Profile, winger red for Compare, all seven role colours as kit stripes on Role Explorer), section headings and tabs follow that colour, the menu shows each page's swatch, and the main action is a gold foil button. A footballer doing keepy-uppies in the menu's centre circle doubles as a keepy-up mini game (tap the ball to keep it in the air; inspired by the hidden Messenger football game), and faint mowing stripes and a rolling ball keep the football feel without distracting from the data. The card header plays a short signature move for the predicted role, drawn as jointed SVG players animated with CSS keyframes generated from a timeline per move: sliding tackle (CB), overlap and cross (FB), interception and long ball (DM), long-range shot (CM), volley from the edge of the box (AM), nutmeg (W) and bicycle kick (CF). All of it runs in the browser (CSS, SVG and a small script), so it costs no server work and makes no requests. |
+| Search shows every match as an open list; a click predicts at once | Fewer steps for non-technical users: no second dropdown, nothing pre-selected by accident, and no separate predict button. Each result starts with a sentence saying what the model used (the player's season statistics or the statistics typed in) and how long the answer took, measured in the UI from click to answer, and the page scrolls to it. Statistics typed in predict from a template immediately and fold away after each result. |
 | One chart template for every chart | Consistent fonts and colours; Streamlit's own chart theme is disabled. |
 | Fonts bundled in the image | The UI works offline and makes no external requests. |
 | Pipeline Console | One place for the DAG, runs, failures, throughput, model versions with rollback, drift, retraining and embedded Grafana dashboards. |
@@ -172,6 +173,7 @@ duration, status, throughput and error text in a separate experiment.
 |---|---|
 | Prometheus client in every Python service | Request count, latency, errors, inference time, model metrics, drift, pipeline status and process resources are all scraped. |
 | Pushgateway for pipeline stages | Batch jobs exit before Prometheus could scrape them. |
+| Pushgateway persisted in a volume; latest stage metrics re-pushed when the runner starts | Without it the Pipeline dashboard is empty after every restart until each stage runs again. The re-push reads `logs/pipeline_history.jsonl` and keeps each stage's real finish time. It lives in `pipelines/tools`, not `pipelines/common`, because every DVC stage depends on `pipelines/common` and a change there would re-run and retrain the whole pipeline. |
 | Grafana dashboards built from code and provisioned | Versioned and identical on every machine; a unit test fails when the committed JSON is stale. |
 | PSI per feature on a rolling window of live inputs | Simple, interpretable, standard thresholds (0.1 moderate, 0.2 significant), cheap to compute. |
 | Alertmanager webhook → backend → runner | Monitoring acts: a drift alert starts a retrain, limited by a 30-minute cool-down. |
@@ -198,10 +200,49 @@ duration, status, throughput and error text in a separate experiment.
 
 ## 4. Limitations
 
-- Attacking midfielders are the smallest class (117 player-seasons) and overlap with central
-  midfielders and wingers; their F1 (0.47) is the lowest. Top-2 accuracy (0.96) shows the right
-  role is almost always among the first two suggestions, which the UI shows as alternatives.
+- Attacking midfielders (AM) have the lowest F1 (0.47); see section 4.1.
 - One-club coverage sets (`club_team`) over-represent a few teams; their macro-F1 (0.74) is lower
   than for full league seasons (0.82).
 - Women's competitions are not included.
 - A model switch causes a few seconds of 503 responses.
+
+### 4.1 Attacking midfielders: a known limitation
+
+AM is the weakest role (test F1 0.47, precision 0.38, recall 0.62). The cause lies mainly in the
+data and the label, as the evidence below shows.
+
+| Evidence | Value |
+|---|---|
+| AM player-seasons (share of all 3,075) | 117 (3.8 %); 24 in the test set |
+| Median share of minutes spent in the labelled role | AM 0.62; CB 1.00, FB 0.99, CF 0.94 |
+| Minutes of AM-labelled players outside AM | winger 14 %, central mid 8 %, striker 7 %, defensive mid 6 % |
+| Test AMs with AM among the two most likely roles | 20 of 24 (top-2 recall 0.83) |
+| Other players predicted as AM | 25 (9 CM, 9 W, 6 CF, 1 DM) |
+| Median confidence of AM predictions | 0.58 to 0.66, against 0.96 for other correct predictions |
+
+Causes:
+
+1. **Few examples.** Many teams in the data play 4-3-3 or 4-4-2 without a number 10, so AM is the
+   rarest outfield role. With 24 test players, one error moves the AM F1 by about 0.03.
+2. **An unstable label.** The label is the position with the most minutes. AM players change
+   position with the formation (a 10 in a 4-2-3-1 becomes a central midfielder in a 4-3-3), so
+   the label is the least consistent of all roles.
+3. **Overlapping play.** An attacking midfielder passes like a central midfielder, dribbles like a
+   winger and shoots like a striker, so the statistics sit between three neighbouring roles.
+4. **Balanced class weights.** Each AM example weighs about six times a centre-back in training.
+   This keeps recall at 0.62 instead of letting the model ignore the role, at the cost of false
+   AM predictions (precision 0.38). The trade-off follows from model selection on macro-F1, which
+   counts every role equally.
+
+Decision: AM stays a separate class. Merging it into central midfield or the forward roles would
+raise the headline metrics but remove a role that scouts and coaches use, and the merged class
+would blur two clearly different profiles. Alternatives considered and rejected: dropping
+second strikers from the AM label (fewer examples still), oversampling (the label noise is the
+problem, not only the count), and a decision threshold per class (tuned on 24 players it would
+overfit).
+
+Mitigation in the product: the UI shows the match percentage, the second and third roles
+("Could also play") and the full probability chart, so a low-confidence AM prediction is visible
+as such. The model card of every registered version lists this limitation, and the user manual
+advises checking the alternatives for attacking players. More seasons of data with a number 10
+(for example additional full league seasons) is the most promising future fix.

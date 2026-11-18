@@ -24,7 +24,7 @@ registry-based rollback.
 | Test quality | macro-F1 0.808, top-2 accuracy 0.964, accuracy 0.870 |
 | Ray preprocessing | 341,819 events/s with 4 workers, 3.0× faster than one worker |
 | Serving | p95 latency 65 ms at concurrency 4, 0 errors |
-| Tests | 133 unit tests and 15 integration/end-to-end tests pass |
+| Tests | 136 unit tests and 15 integration/end-to-end tests pass |
 
 Documentation: [architecture](docs/architecture.md) · [high-level design](docs/hld.md) ·
 [low-level design / API](docs/lld.md) · [test plan](docs/test_plan.md) ·

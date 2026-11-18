@@ -18,13 +18,13 @@ data quality beyond the checks in `validate_raw`, and browser compatibility beyo
 
 | Level | What it covers | Location | Count | Needs the stack |
 |---|---|---|---|---|
-| Unit | Pure functions and single modules with fixtures and mocks: event counting, features, Ray batch parsing, split leakage, model package, promotion gate, API routes with a mocked model server, UI pages with a mocked backend | `pipelines/tests`, `backend/tests`, `frontend/tests` | 116 test functions | no |
+| Unit | Pure functions and single modules with fixtures and mocks: event counting, features, Ray batch parsing, split leakage, model package, promotion gate, API routes with a mocked model server, UI pages with a mocked backend | `pipelines/tests`, `backend/tests`, `frontend/tests` | 119 test functions | no |
 | Integration | Real services talking to each other: registry, model-server contract, backend version, runner, Prometheus targets, alert routing, Grafana provisioning, live alias switch | `tests/integration` | 8 | yes |
 | End-to-end | User flows over the real REST API: existing player, manual statistics, bad input, metrics reaching Prometheus, latency, Day 6 views | `tests/e2e` | 7 | yes |
 | Load | 100–500 prediction requests at concurrency 4–8, p95 latency and errors | `pipelines/tools/load_test.py` | 1 tool | yes |
 | UI render | Every page rendered against the live backend with Streamlit `AppTest`, plus screenshots in a headless browser | manual check during development | 8 pages | yes |
 
-Parametrised tests expand the 131 test functions into 148 executed test cases.
+Parametrised tests expand the 134 test functions into 151 executed test cases.
 
 ## 3. Environment and tools
 
@@ -171,6 +171,8 @@ Each case is automated by the test named in the last column.
 | UT-F-10 | `frontend/tests/test_ui.py` | `test_profile_shows_heatmap_and_timeline` | Profile shows heatmap and timeline |
 | UT-F-11 | `frontend/tests/test_ui.py` | `test_client_drops_unset_filters` | Client drops unset filters |
 | UT-F-12 | `frontend/tests/test_ui.py` | `test_keepy_widget_is_self_contained` | Mascot mini game needs no network and survives the HTML sanitiser |
+| UT-F-13 | `frontend/tests/test_ui.py` | `test_move_scenes_are_self_contained` | Every role animation is inline SVG with CSS keyframes only, no script or external link |
+| UT-F-14 | `frontend/tests/test_ui.py` | `test_search_result_titles_are_unique` | Search results get unique titles, so a click always selects the intended player-season |
 | UT-P-01 | `pipelines/tests/test_event_stats.py` | `test_clock_to_minutes` | Clock to minutes |
 | UT-P-02 | `pipelines/tests/test_event_stats.py` | `test_box_and_progressive_rules` | Box and progressive rules |
 | UT-P-03 | `pipelines/tests/test_event_stats.py` | `test_match_end_uses_last_event` | Match end uses last event |
@@ -231,6 +233,7 @@ Each case is automated by the test named in the last column.
 | UT-P-58 | `pipelines/tests/test_ops.py` | `test_dashboard_layout` | Dashboard layout (parametrised) |
 | UT-P-59 | `pipelines/tests/test_ops.py` | `test_monitoring_configuration` | Monitoring configuration |
 | UT-P-60 | `pipelines/tests/test_ops.py` | `test_runner_without_cooldown_accepts_back_to_back_alerts` | Runner without cooldown accepts back to back alerts |
+| UT-P-61 | `pipelines/tests/test_ops.py` | `test_republish_pushes_latest_record_per_stage` | After a Pushgateway restart the latest run of every stage is pushed again with its real finish time |
 | UT-P-61 | `pipelines/tests/test_preprocess_features.py` | `test_chunk` | Chunk |
 | UT-P-62 | `pipelines/tests/test_preprocess_features.py` | `test_parse_batch_reports_failures` | Parse batch reports failures |
 | UT-P-63 | `pipelines/tests/test_preprocess_features.py` | `test_ray_run_matches_sequential` | Ray run matches sequential |

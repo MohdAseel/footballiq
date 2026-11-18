@@ -126,6 +126,8 @@ demand (`docker compose run --rm pipeline …`) or is executed by the pipeline r
   ModelServerUnhealthy, ModelNotLoaded, FeatureDriftHigh (PSI above 0.2), LowLiveAccuracy,
   PipelineStageFailed, PipelineRunFailed.
 - **Pushgateway** holds metrics from short-lived pipeline stages so Prometheus can scrape them.
+  It saves them to the `pushgateway-data` volume, and the pipeline runner re-pushes the latest
+  record of every stage when it starts, so the Pipeline dashboard is never empty after a restart.
 - **Alertmanager** forwards alerts to the backend webhook; a drift alert triggers retraining.
 - **Grafana** shows three provisioned dashboards (service health, model and drift, pipeline),
   built by `pipelines/tools/grafana_dashboards.py` and committed as JSON. The Pipeline Console

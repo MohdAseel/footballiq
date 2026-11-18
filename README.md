@@ -28,11 +28,12 @@ registry-based rollback.
 
 Documentation: [architecture](docs/architecture.md) · [high-level design](docs/hld.md) ·
 [low-level design / API](docs/lld.md) · [test plan](docs/test_plan.md) ·
-[test report](docs/test_report.md) · [user manual](docs/user_manual.md)
+[test report](docs/test_report.md) · [user manual](docs/user_manual.md).
+PDF copies of all documents are in [docs/pdf](docs/pdf).
 
 ## Requirements
 
-- Git and Docker with Docker Compose v2 (Git LFS only if PDFs are added under `docs/`).
+- Git and Docker with Docker Compose v2 (Git LFS is not needed).
 - Nothing else on the host: Python, DVC, Ray and MLflow run inside containers.
 
 ## Setup
@@ -171,6 +172,7 @@ infra/mlflow/    MLflow tracking server image
 data/            DVC-managed datasets (raw, interim, processed)
 models/          DVC-managed model and serving bundle
 reports/         stage reports, metrics, test results and plots
+docs/            architecture, HLD, LLD, test plan and report, user manual (+ PDF copies in docs/pdf)
 dvc.yaml         pipeline definition; params.yaml holds all parameters
 MLproject        MLflow Project entry points (same Docker image as the pipeline)
 ```

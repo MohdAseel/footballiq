@@ -124,7 +124,7 @@ The xT grid uses no role labels, so learning it from all matches does not leak t
 
 | Choice | Rationale |
 |---|---|
-| Git for code, DVC for data and models, Git LFS only for large binary documents (PDFs) | DVC versions large files with pipeline lineage and a local remote; LFS has no pipeline semantics. One file is never tracked by both. Screenshots are small (about 1 MB in total), so they stay in normal Git. |
+| Git for code and documents, DVC for data and models | DVC versions large files with pipeline lineage and a local remote; LFS has no pipeline semantics. Git LFS was planned for the documentation PDFs, but the account's LFS budget is exhausted (uploads return HTTP 403); the PDFs (about 3 MB) and screenshots (about 1 MB) are small enough for normal Git, so no file is tracked by LFS and none is tracked twice. |
 | `dvc.yaml` as the CI pipeline | The content-hashed DAG reruns only stages whose code, data or parameters changed; `dvc.lock` records exact hashes per commit. |
 | `lint_test` stage gating `register` | Untested or unlinted code cannot deploy a model. |
 | Local DVC remote under `FIQ_STORE` | Cloud services are not allowed; a local (or SSH) remote is self-hosted. |

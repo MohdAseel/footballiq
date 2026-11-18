@@ -111,8 +111,8 @@ TC-34 & 100 predictions at concurrency 4 (a quick check; AC-3 uses a separate 30
 \chapter{Test report}
 \label{test:ch-results}
 
-The stack tests (integration and API flows) were run on 17 November 2026 at commit
-\code{129c6bf}, with model version 5 as the champion, the \code{footballiq-ml} image (Python
+The stack tests (integration and API flows) were run on 18 November 2026 at commit
+\code{e663e6b}, with model version 5 as the champion, the \code{footballiq-ml} image (Python
 3.12) and the full stack running. The unit tests were last run on 18 November 2026 through
 \code{dvc repro lint\_test}, after the runner check of TC-35 was added; \code{ruff} reported no
 findings. The load test was run on 18 November 2026 and its output is saved in
@@ -124,8 +124,8 @@ findings. The load test was run on 18 November 2026 and its output is saved in
 \label{test:tab-summary}
 \begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
 \toprule \textbf{Suite} & \textbf{Total} & \textbf{Passed} & \textbf{Failed} & \textbf{Time} \\ \midrule
-Unit: pipelines 81, backend 35, frontend 21 & 137 & 137 & 0 & 19.5\,s \\
-Integration 8 and API flows 7 (stack running) & 15 & 15 & 0 & 51.0\,s \\
+Unit: pipelines 81, backend 35, frontend 21 & 137 & 137 & 0 & 18.4\,s \\
+Integration 8 and API flows 7 (stack running) & 15 & 15 & 0 & 44.1\,s \\
 \midrule
 \textbf{All test cases} & \textbf{152} & \textbf{152} & \textbf{0} & \\
 \bottomrule

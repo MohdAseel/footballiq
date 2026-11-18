@@ -147,6 +147,44 @@ def _log_to_mlflow(record: dict[str, Any], artifacts: list[Path]) -> None:
         logger.warning("MLflow stage tracking unavailable: %s", exc)
 
 
+def _finished_ts(record: dict[str, Any]) -> float:
+    """Unix time the stage finished (now, for records without a valid ``finished_at``)."""
+    try:
+        return datetime.fromisoformat(record["finished_at"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return time.time()
+
+
+def latest_records(history: Path | None = None) -> list[dict[str, Any]]:
+    """Most recent record of every stage in the JSONL history (unreadable lines are skipped)."""
+    path = history or get_paths().logs / "pipeline_history.jsonl"
+    latest: dict[str, dict[str, Any]] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(record, dict) and record.get("stage"):
+            latest[record["stage"]] = record
+    return list(latest.values())
+
+
+def republish_latest(history: Path | None = None) -> int:
+    """Push the latest record of every stage again, e.g. after the Pushgateway restarted.
+
+    Grafana's pipeline panels read these gauges; without a re-push they stay empty until each
+    stage runs again. Returns the number of stages pushed.
+    """
+    records = latest_records(history)
+    for record in records:
+        _push_metrics(record)
+    return len(records)
+
+
 def _push_metrics(record: dict[str, Any]) -> None:
     """Push stage gauges to the Prometheus Pushgateway."""
     url = os.environ.get("PUSHGATEWAY_URL", "").strip()
@@ -163,7 +201,7 @@ def _push_metrics(record: dict[str, Any]) -> None:
               registry=registry).labels(record["stage"]).set(
                   1.0 if record["status"] == "success" else 0.0)
         Gauge("footballiq_pipeline_stage_last_run_timestamp_seconds", "Unix time of last run",
-              labels, registry=registry).labels(record["stage"]).set(time.time())
+              labels, registry=registry).labels(record["stage"]).set(_finished_ts(record))
         metric_gauge = Gauge("footballiq_pipeline_stage_metric", "Numeric stage metrics",
                              ["stage", "metric"], registry=registry)
         for key, value in record["metrics"].items():

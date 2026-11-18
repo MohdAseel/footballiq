@@ -77,7 +77,7 @@ class DashboardBuilder:
             steps: dict[str, Any] | None = None, mappings: list[dict[str, Any]] | None = None,
             minimum: float | None = None, maximum: float | None = None,
             options: dict[str, Any] | None = None,
-            custom: dict[str, Any] | None = None) -> Panel:
+            custom: dict[str, Any] | None = None, no_value: str | None = None) -> Panel:
         """Append a panel of type ``kind`` (timeseries, stat, bargauge)."""
         defaults: dict[str, Any] = {"thresholds": steps or GREEN, "mappings": mappings or []}
         if kind == "timeseries":
@@ -87,7 +87,7 @@ class DashboardBuilder:
         else:
             defaults["color"] = {"mode": "thresholds"}
         for key, value in (("unit", unit), ("decimals", decimals), ("min", minimum),
-                           ("max", maximum)):
+                           ("max", maximum), ("noValue", no_value)):
             if value is not None:
                 defaults[key] = value
         refs = iter("ABCDEFGH")
@@ -202,7 +202,8 @@ def service_health() -> dict[str, Any]:
           8, 8, unit="none")
     d.add("timeseries", "Errors shown to UI users",
           [q("sum by (kind) (increase(footballiq_ui_errors_total[5m]))", "{{kind}}")], 8, 8,
-          "Friendly error messages displayed in the UI, by kind.", unit="none")
+          "Friendly error messages displayed in the UI, by kind.", unit="none",
+          no_value="0 errors")
     d.add("timeseries", "MLflow tracking server requests per second",
           [q("sum by (status) (rate(mlflow_http_request_total[1m]))", "HTTP {{status}}")],
           8, 8, unit="reqps")
@@ -248,7 +249,8 @@ def model_drift() -> dict[str, Any]:
           custom={"thresholdsStyle": {"mode": "line+area"}})
     d.add("bargauge", "PSI per feature (top 12)",
           [q("topk(12, footballiq_feature_psi)", "{{feature}}", instant=True)], 12, 9,
-          decimals=3, steps=psi_steps, minimum=0, maximum=1)
+          decimals=3, steps=psi_steps, minimum=0, maximum=1,
+          no_value="Waiting for 30 predictions")
     conf = "footballiq_prediction_confidence_bucket"
     d.add("timeseries", "Prediction confidence",
           [q(quantile(0.5, conf), "median"), q(quantile(0.1, conf), "10th percentile")],
@@ -261,7 +263,7 @@ def model_drift() -> dict[str, Any]:
           [q("footballiq_drift_window_size", "inputs")], 8, 8, decimals=0)
     d.add("timeseries", "Alerts received by the backend",
           [q("sum by (alertname, status) (increase(footballiq_alerts_received_total[10m]))",
-             "{{alertname}} ({{status}})")], 8, 8)
+             "{{alertname}} ({{status}})")], 8, 8, no_value="No alerts")
     d.add("timeseries", "Retraining requests",
           [q("sum by (source, outcome) (increase(footballiq_retrain_triggers_total[10m]))",
              "{{source}}: {{outcome}}")], 8, 8,

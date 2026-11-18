@@ -8,8 +8,18 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.api_client import ApiClient
-from ui.components import INK, OPPOSES, PITCH, call, chart, dag_dot, footer, setup_page
+from ui.api_client import ApiClient, ApiError
+from ui.components import (
+    INK,
+    OPPOSES,
+    PITCH,
+    call,
+    chart,
+    dag_dot,
+    footer,
+    setup_page,
+    show_error,
+)
 from ui.config import load_config
 
 THROUGHPUT_KEYS = {
@@ -155,7 +165,14 @@ def models_tab(client: ApiClient) -> None:
     if versions:
         st.subheader("Model card")
         chosen = st.selectbox("Version", [v["version"] for v in versions], key="card_version")
-        card = call(client.model_card, int(chosen))
+        try:
+            card = client.model_card(int(chosen))
+        except ApiError as error:
+            card = None
+            if error.status == 404:                   # versions older than model cards
+                st.info(error.message)
+            else:
+                show_error(error)
         if card:
             model_card_view(card)
     st.subheader("Rollback")
@@ -257,7 +274,7 @@ def main() -> None:
     """Render the console."""
     client = setup_page("Pipeline Console", "pipeline_console")
     tabs = st.tabs(["Overview", "Runs & errors", "Models", "Drift & retraining",
-                    "Live dashboards"])
+                    "Live dashboards"], key="console_tabs")
     with tabs[0]:
         overview_tab(client)
     with tabs[1]:

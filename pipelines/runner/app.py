@@ -30,6 +30,7 @@ import shlex
 import subprocess
 import threading
 import time
+import urllib.request
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -41,6 +42,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, generate_late
 from pydantic import BaseModel, ConfigDict, Field
 
 from pipelines.common.logging_utils import get_logger
+from pipelines.common.stage import republish_latest
 
 logger = get_logger("pipeline-runner")
 
@@ -207,8 +209,31 @@ def runner_from_env() -> PipelineRunner:
     )
 
 
+def republish_when_ready(attempts: int = 12, wait_s: float = 5.0) -> int:
+    """Wait for the Pushgateway, then re-push the latest metrics of every pipeline stage.
+
+    A restarted Pushgateway may start empty; this fills Grafana's pipeline panels straight away
+    instead of after the next run of each stage. Returns the number of stages pushed (0 when the
+    Pushgateway is not configured or never became reachable).
+    """
+    url = os.environ.get("PUSHGATEWAY_URL", "").strip()
+    if not url:
+        return 0
+    for _ in range(attempts):
+        try:
+            with urllib.request.urlopen(f"{url.rstrip('/')}/-/ready", timeout=3):
+                return republish_latest()
+        except OSError:
+            time.sleep(wait_s)
+    logger.warning("Pushgateway at %s not reachable; pipeline metrics not re-published", url)
+    return 0
+
+
 def create_app(runner: PipelineRunner | None = None) -> FastAPI:
     """Application factory; ``runner`` can be injected by tests."""
+    if runner is None:                         # the real service, not a test
+        threading.Thread(target=republish_when_ready, name="republish-metrics",
+                         daemon=True).start()
     runner = runner or runner_from_env()
     app = FastAPI(title="FootballIQ pipeline runner", version="1.0")
     app.state.runner = runner

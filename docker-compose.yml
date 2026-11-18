@@ -143,6 +143,10 @@ services:
 
   pushgateway:
     image: prom/pushgateway:v1.9.0
+    # Keep pushed pipeline metrics on disk, so a restart does not empty Grafana's pipeline panels.
+    command: ["--persistence.file=/pushgateway/metrics.db", "--persistence.interval=30s"]
+    volumes:
+      - pushgateway-data:/pushgateway
     # Host port is configurable: Windows (Hyper-V) may reserve the 9080-9179 range.
     ports:
       - "${PUSHGATEWAY_HOST_PORT:-19091}:9091"
@@ -237,5 +241,6 @@ services:
 # are provisioned from the repository.
 volumes:
   prometheus-data:
+  pushgateway-data:
   alertmanager-data:
   grafana-data:

@@ -589,6 +589,7 @@
           "mappings": [],
           "max": 1,
           "min": 0,
+          "noValue": "Waiting for 30 predictions",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -874,6 +875,7 @@
             "spanNulls": true
           },
           "mappings": [],
+          "noValue": "No alerts",
           "thresholds": {
             "mode": "absolute",
             "steps": [

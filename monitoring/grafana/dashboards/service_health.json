@@ -883,6 +883,7 @@
             "spanNulls": true
           },
           "mappings": [],
+          "noValue": "0 errors",
           "thresholds": {
             "mode": "absolute",
             "steps": [

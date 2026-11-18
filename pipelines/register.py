@@ -1,8 +1,8 @@
 """Stage ``register``: deployment gate and MLflow model registry update.
 
 A model is registered only if it passes the acceptance criteria. It becomes ``champion`` only
-if it is at least as good as the current champion (plus ``min_improvement``); the previous
-champion keeps the ``previous`` alias, which is what rollback switches back to.
+if it beats the current champion by at least ``min_improvement`` (a tie is not promoted); the
+previous champion keeps the ``previous`` alias, which is what rollback switches back to.
 
 The comparison is fair: the champion is re-scored on the candidate's test set before comparing,
 because its stored score may come from an older, different test split. Only test players the

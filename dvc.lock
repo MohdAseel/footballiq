@@ -850,8 +850,8 @@ stages:
       size: 5308
     - path: pipelines/register.py
       hash: md5
-      md5: 526e549677d21bd9043cd9582ae40c25
-      size: 9448
+      md5: cdcfe147d17bfcbdf6cf28dab8154b87
+      size: 9460
     - path: reports/domain_metrics.json
       hash: md5
       md5: 571562269b973aa90df137c80314d811
@@ -866,7 +866,7 @@ stages:
       size: 343
     - path: reports/tests/summary.json
       hash: md5
-      md5: 6aa828ae0f467b36ac7589ed40f388cc
+      md5: 4ae6331aec7ae63c9f5478b9482e6993
       size: 129
     - path: reports/train.json
       hash: md5
@@ -878,15 +878,15 @@ stages:
           model_name: footballiq-role-classifier
           champion_alias: champion
           previous_alias: previous
-          min_improvement: 0.0
+          min_improvement: 0.005
     outs:
     - path: reports/model_card.json
       hash: md5
-      md5: f39f98c0a8311f2def0bc3d40dd10f30
+      md5: e19ea42b7d81b49cb58add384581467d
       size: 3255
     - path: reports/register.json
       hash: md5
-      md5: a810a34fa0660cbf69443f5c7aec6f92
+      md5: bb7ce3a16aee2f9c5151abef2aa0ab6c
       size: 525
   lint_test:
     cmd: python -m pipelines.lint_test
@@ -918,8 +918,8 @@ stages:
       nfiles: 8
     - path: pipelines
       hash: md5
-      md5: c23a20fb299b9b2b26e958384be1ba5c.dir
-      size: 276003
+      md5: c7ee90040e26363da49112a2aa98ea1f.dir
+      size: 277965
       nfiles: 48
     - path: pyproject.toml
       hash: md5
@@ -933,9 +933,9 @@ stages:
     outs:
     - path: reports/tests/junit.xml
       hash: md5
-      md5: 25f2226953bf24f1ef05ed03c53639f6
-      size: 15054
+      md5: 4e86379091a6c3a074864abf247a2250
+      size: 15165
     - path: reports/tests/summary.json
       hash: md5
-      md5: 6aa828ae0f467b36ac7589ed40f388cc
+      md5: 4ae6331aec7ae63c9f5478b9482e6993
       size: 129

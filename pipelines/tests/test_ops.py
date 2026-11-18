@@ -50,6 +50,22 @@ def test_runner_failure_is_recorded(tmp_path: Path) -> None:
     assert last["status"] == "failed" and last["exit_code"] == 3
 
 
+def test_runner_refuses_retrain_on_dirty_tree(tmp_path: Path) -> None:
+    marker = tmp_path / "ran"
+    runner = PipelineRunner(command=[PY, "-c", f"open({str(marker)!r}, 'w')"],
+                            retrain_args=[], log_dir=tmp_path / "logs", cooldown_seconds=0,
+                            dirty_check=lambda: ["pipelines/train.py"])
+    runner.start(TriggerBody(reason="drift", pipeline_run_id="d1", retrain=True))
+    runner.wait(30)
+    last = runner.status()["history"][0]
+    assert last["status"] == "failed" and last["exit_code"] == 3
+    assert not marker.exists()  # DVC never started, so no output was removed
+    assert "pipelines/train.py" in (tmp_path / "logs" / "d1.log").read_text()
+    runner.start(TriggerBody(reason="normal run is not checked", pipeline_run_id="d2"))
+    runner.wait(30)
+    assert marker.exists()
+
+
 def test_runner_api_busy_and_cooldown(tmp_path: Path) -> None:
     runner = _runner(tmp_path, "import time; time.sleep(1.5)", cooldown=600)
     client = TestClient(create_app(runner))

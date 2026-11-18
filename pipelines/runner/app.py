@@ -21,6 +21,11 @@ Environment variables:
                              (default ``--force --downstream train``)
     RUNNER_COOLDOWN_SECONDS  minimum gap between automatic runs (default 1800)
     RUNNER_LOG_DIR           directory for per-run logs (default ``logs/runner``)
+    ALLOW_DIRTY              ``1`` lets retrain runs start on uncommitted changes
+
+A retrain run on a working tree with uncommitted changes is refused before DVC starts:
+``dvc repro --force`` removes the train outputs first, so a refusal inside ``train`` would
+leave ``models/`` empty.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ import threading
 import time
 import urllib.request
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,6 +47,7 @@ from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, generate_latest
 from pydantic import BaseModel, ConfigDict, Field
 
+from pipelines.common.git_info import dirty_files
 from pipelines.common.logging_utils import get_logger
 from pipelines.tools.republish_metrics import republish_latest
 
@@ -105,9 +112,11 @@ class PipelineRunner:
 
     def __init__(self, command: list[str], retrain_args: list[str], log_dir: Path,
                  cooldown_seconds: float, workdir: Path | None = None,
-                 history_size: int = 20) -> None:
-        """Configure the command, log location and cool-down."""
+                 history_size: int = 20,
+                 dirty_check: Callable[[], list[str] | None] | None = None) -> None:
+        """Configure the command, log location, cool-down and the optional dirty-tree check."""
         self.command, self.retrain_args = command, retrain_args
+        self.dirty_check = dirty_check
         self.log_dir, self.cooldown_seconds = log_dir, cooldown_seconds
         self.workdir = workdir
         self.current: RunRecord | None = None
@@ -158,11 +167,19 @@ class PipelineRunner:
         start = time.perf_counter()
         env = {**os.environ, "PIPELINE_RUN_ID": record.pipeline_run_id}
         exit_code = -1
+        dirty = self.dirty_check() if record.retrain and self.dirty_check else None
         try:
             with open(record.log_file, "w", encoding="utf-8") as log:
-                exit_code = subprocess.run(record.command, cwd=self.workdir, env=env,
-                                           stdout=log, stderr=subprocess.STDOUT,
-                                           check=False).returncode
+                if dirty:
+                    message = ("Retrain refused before DVC started: uncommitted changes in "
+                               f"{', '.join(dirty[:10])}. Commit first or set ALLOW_DIRTY=1.")
+                    log.write(message + "\n")
+                    logger.warning("Pipeline run %s: %s", record.pipeline_run_id, message)
+                    exit_code = 3
+                else:
+                    exit_code = subprocess.run(record.command, cwd=self.workdir, env=env,
+                                               stdout=log, stderr=subprocess.STDOUT,
+                                               check=False).returncode
         except OSError as exc:
             logger.error("Pipeline run %s could not start: %s", record.pipeline_run_id, exc)
         duration = time.perf_counter() - start
@@ -206,6 +223,7 @@ def runner_from_env() -> PipelineRunner:
                                                 "--force --downstream train")),
         log_dir=Path(os.environ.get("RUNNER_LOG_DIR", "logs/runner")),
         cooldown_seconds=float(os.environ.get("RUNNER_COOLDOWN_SECONDS", "1800")),
+        dirty_check=None if os.environ.get("ALLOW_DIRTY") == "1" else dirty_files,
     )
 
 

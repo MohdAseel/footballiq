@@ -124,4 +124,5 @@ register:
   model_name: footballiq-role-classifier
   champion_alias: champion
   previous_alias: previous
-  min_improvement: 0.0
+  # A retrained model must beat the champion's macro-F1 by this margin; a tie is not promoted.
+  min_improvement: 0.005

@@ -6,7 +6,7 @@
   "champion_before_macro_f1": 0.8079368000294681,
   "champion_score_source": "re-scored on 615 test rows it never trained on",
   "champion_stored_macro_f1": 0.80794,
-  "decided_at": "2026-11-18T06:03:52.115225+00:00",
+  "decided_at": "2026-11-18T13:56:12.312798+00:00",
   "model_name": "footballiq-role-classifier",
   "promoted": false,
   "reason": "candidate run is already the champion",

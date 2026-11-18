@@ -1,0 +1,179 @@
+% User Manual body: how to use FootballIQ, for readers without a technical background.
+% Included by 5_User_Manual.tex and by the full project report. Labels use the um prefix.
+
+% Numbered pin drawn on a screenshot, and the same pin inline in the text.
+\tikzset{um/pin/.style={circle, fill=fiqFoil, draw=fiqInk, line width=0.6pt, text=fiqInk,
+  font=\sffamily\bfseries\scriptsize, inner sep=0pt, minimum size=4.6mm}}
+\providecommand{\umpin}[3]{\node[um/pin] at (#1,#2) {#3};}
+\providecommand{\umnum}[1]{\tikz[baseline=(umn.base)]\node[um/pin] (umn) {#1};}
+\providecommand{\umstep}[1]{\tikz[baseline=(ums.base)]\node[circle, fill=fiqPitch, text=white,
+  font=\sffamily\bfseries\scriptsize, inner sep=0pt, minimum size=4.6mm] (ums) {#1};}
+\SetEnumitemKey{umsteps}{label={\protect\umstep{\arabic*}}, ref={\arabic*}, leftmargin=2.1em,
+  labelsep=0.6em, itemsep=0.25em}
+\SetEnumitemKey{umpins}{label={\protect\umnum{\arabic*}}, ref={\arabic*}, leftmargin=2.1em,
+  labelsep=0.6em, itemsep=0.2em}
+% Name of a button, tab or field as it appears on screen.
+\providecommand{\umui}[1]{\textsf{\textbf{#1}}}
+
+% ================================================================= 1
+\chapter{Getting started}
+\label{um:ch-start}
+
+FootballIQ tells you which role a footballer really plays, judged only from what the player does
+in matches. The listed position is never used for the answer, so a ``defensive midfielder''
+whose numbers look like a central midfielder stands out. The seven roles are \role{CB}
+centre-back, \role{FB} full-back, \role{DM} defensive midfielder, \role{CM} central midfielder,
+\role{AM} attacking midfielder, \role{W} winger and \role{CF} centre-forward. The data is
+StatsBomb Open Data, men's competitions since 2003.
+
+Open \url{http://localhost:8501} in a browser on the computer running FootballIQ. The menu on
+the left lists the pages:
+
+\begin{table}[H]
+\centering\small
+\caption{Pages in the menu.}
+\label{um:tab-pages}
+\begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}L@{}}
+\headrow \fhead{Page} & \fhead{Use it to} \\
+Home (Role Finder) & Find the role of a player, or of statistics you type in \\
+Player Profile & See strengths (radar), where the player touches the ball and the role per season \\
+Similar Players & Find the players whose statistics look most alike \\
+Compare Players & Put two players side by side \\
+Out of Position & Find players whose statistics fit another role than the one they played \\
+Role Explorer & See what a typical player in each role does \\
+Pipeline Console & Check the system behind the app (technical staff) \\
+Help & A short guide inside the app \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Searching} works the same on every page: type at least two letters of a player or team
+(accents optional, \code{Kante} finds Kanté) and press Enter. Every matching player-season
+appears in a list, newest first; click one to choose it. A \emph{player-season} is one player in
+one competition and season, so a player can appear several times.
+
+% ================================================================= 2
+\chapter{Finding a player's role}
+\label{um:ch-role}
+
+\begin{enumerate}[umsteps]
+  \item Open \umui{Home}, tab \umui{Existing player}.
+  \item Search for the player and click a row. The role is predicted at once and the page
+        scrolls to the result.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0] (img) {\includegraphics[width=\linewidth,
+    height=0.5\textheight, keepaspectratio]{role_finder}};
+  \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+    \umpin{0.256}{0.826}{1}
+    \umpin{0.540}{0.835}{2}
+    \umpin{0.256}{0.648}{3}
+    \umpin{0.256}{0.535}{4}
+    \umpin{0.256}{0.243}{5}
+    \umpin{0.256}{0.176}{6}
+    \umpin{0.256}{0.134}{7}
+    \umpin{0.556}{0.598}{8}
+    \umpin{0.556}{0.318}{9}
+  \end{scope}
+\end{tikzpicture}
+\caption{Role Finder: N'Golo Kanté (France, Euro 2024) plays like a Central Midfielder, 85\,\%
+  match.}
+\label{um:fig-role-finder}
+\end{figure}
+
+\begin{enumerate}[umpins]
+  \item \textbf{Search box}.
+  \item \textbf{List of matches}; the chosen one is highlighted.
+  \item \textbf{Note}: what the prediction used and how long it took (``Answered in 52\,ms'').
+  \item \textbf{Card}: the predicted role, how well the player matches it, and the four
+        statistics that weighed most (green supports the role, red argues against).
+  \item \textbf{Could also play}: other roles that fit.
+  \item \textbf{Listed role}: whether the prediction agrees with the role the player actually
+        played. A difference is not an error; it is often the interesting part.
+  \item \textbf{Chance of each role}, all seven.
+  \item \textbf{Pitch}: every role at its position, bigger dots for likelier roles.
+  \item \textbf{Why this role?}: bars to the right point to the role, bars to the left away.
+\end{enumerate}
+
+\begin{keypoint}[title=How sure is it?]
+Below 50\,\% the player is a hybrid; look at \umui{Could also play}. This matters most for
+attacking midfielders, the hardest role to tell apart: the real role is often the second one.
+\end{keypoint}
+
+\section{Your own statistics}
+
+Open the \umui{Enter statistics} tab. Pick a starting point in \umui{Start from} (for example
+\umui{Typical Winger}); the role is predicted straight away. To change numbers, open the
+statistics panel, pick a group tab and edit the values you know (hover over \umui{?} for help),
+then click \umui{Find the role}. Most values are \textbf{per 90 minutes}, the count in an
+average full match; shares are between 0 and 1. Every field has a lower and upper limit.
+
+% ================================================================= 3
+\chapter{The other pages}
+\label{um:ch-pages}
+
+\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+  \item[Player Profile] Choose a player. The radar ranks twelve key statistics as percentiles
+    (90\,\% = better than 90\,\% of players; switch to \umui{Same-role players} to compare within
+    the role). Below are minutes per role, a touch map (team attacks to the right), the role per
+    season and all statistics by group.
+  \item[Similar Players] Choose a player; the closest players are listed with a similarity
+    percentage. Set how many to show, keep \umui{Only the same role}, filter by competition or
+    season, and overlay any one of them in \umui{Compare side by side}.
+  \item[Compare Players] Choose a \umui{First player} and a \umui{Second player}: an overall
+    similarity score, both radars together, each player's chance of every role, and the
+    statistics where they differ most.
+  \item[Out of Position] Players whose numbers point clearly to another role. Set the
+    competition, the minimum confidence (higher keeps only the clearest cases) and how many to
+    show.
+  \item[Role Explorer] Pick a role: what makes it different from the others, and its typical
+    range of every statistic.
+\end{description}
+
+% ================================================================= 4
+\chapter{Pipeline Console (technical staff)}
+\label{um:ch-console}
+
+The console shows the system that prepares data, trains and serves the model. Its tabs:
+\umui{Overview} (every pipeline step in green, red or grey, with speed), \umui{Runs \& errors}
+(every run and its error), \umui{Models} (versions, model cards, rollback), \umui{Drift \&
+retraining} (whether lookups differ from the training data; start a run) and \umui{Live
+dashboards} (Grafana charts, refreshed every 10 seconds).
+
+\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+  \item[Roll back a model] \umui{Models} $\rightarrow$ \umui{Rollback}: pick a version (or keep
+    \umui{Previous version}), tick the confirmation and click \umui{Roll back}. Predictions may
+    pause for a few seconds.
+  \item[Start a run] \umui{Drift \& retraining} $\rightarrow$ \umui{Start a run}: optionally tick
+    \umui{Retrain on the current data even if nothing changed}, click \umui{Start pipeline run}
+    and follow it in \umui{Overview}. Retraining also starts on its own after a drift alert.
+\end{description}
+
+% ================================================================= 5
+\chapter{Messages and what to do}
+\label{um:ch-messages}
+
+{\small
+\begin{longtable}{@{}P{0.46\linewidth}P{0.5\linewidth}@{}}
+\caption{Messages and what to do.}\label{um:tab-messages}\\
+\headrow \fhead{Message} & \fhead{What to do} \\
+\endfirsthead
+\headrow \fhead{Message} & \fhead{What to do} \\
+\endhead
+\bottomrule
+\endfoot
+``Please type at least two letters.'' & Add more letters to the search \\
+``No player found. Check the spelling or try the team name.'' & Check the spelling or search by team \\
+``Some inputs are missing or out of range.'' & Correct the fields named under the message \\
+``No player matches these settings. Try a lower confidence.'' & Lower the confidence or pick another competition \\
+``The prediction service is not reachable. Please try again shortly.'' & The model is switching; try again in a few seconds \\
+``The model is not loaded yet. Please try again in a minute.'' & Wait; if it stays, ask the administrator to run the pipeline \\
+``The service took too long to answer. Please try again.'' & Try again \\
+``The FootballIQ service is not reachable right now.'' & Wait a minute and refresh; if it stays, ask whoever runs FootballIQ \\
+\end{longtable}}
+
+Predictions describe what a player's numbers look like, not how good the player is. Only
+player-seasons with at least 450 minutes (270 in tournaments) are included.

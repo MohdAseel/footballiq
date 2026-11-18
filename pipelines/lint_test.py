@@ -3,7 +3,8 @@
 Runs ``ruff check`` and the unit-test suite (pytest; tests that need running services are
 excluded with ``-m "not integration"``). Writes:
 
-* ``reports/tests/junit.xml``  - full pytest results (source of ``docs/test_report.md``),
+* ``reports/tests/junit.xml``  - full pytest results (source of the test report,
+  ``docs/report/body/testing.tex``),
 * ``reports/tests/summary.json`` - counts only, deterministic, so ``register`` re-runs only when
   the outcome changes.
 

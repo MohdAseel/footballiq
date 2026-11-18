@@ -1,0 +1,141 @@
+% Architecture (Document 1 of 5): body, included by 1_Architecture.tex and by the full report.
+% Labels use the prefix arch: so that they stay unique in the combined report.
+
+\providecommand{\archstore}{\code{\$\{FIQ\_STORE\}}}
+
+% =====================================================================================
+\chapter{System overview}
+\label{arch:ch-overview}
+
+FootballIQ predicts which of seven tactical roles a footballer plays (\role{CB}, \role{FB},
+\role{DM}, \role{CM}, \role{AM}, \role{W}, \role{CF}) from StatsBomb Open Data match statistics.
+Every box in \cref{arch:fig-arch} is a separate container in \file{docker-compose.yml}:
+\code{docker compose up -d} starts nine services, and the \code{pipeline} service (profile
+\code{tools}) runs on demand. Design reasons are in Document 2, endpoint contracts in Document 3.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/architecture}}
+  \caption{FootballIQ architecture. Solid arrows are calls or data transfers, dashed arrows are
+    metric flows, the red arrow is the alert webhook that starts retraining. Ports are container
+    ports.}
+  \label{arch:fig-arch}
+\end{figure}
+
+% =====================================================================================
+\chapter{Building blocks}
+\label{arch:ch-blocks}
+
+{\small
+\begin{longtable}{@{}P{31mm}P{94mm}P{28mm}@{}}
+  \caption{The blocks of \cref{arch:fig-arch}.}
+  \label{arch:tab-blocks}\\
+  \headrow \fhead{Block} & \fhead{What it does} & \fhead{Port, image} \\
+  \endfirsthead
+  \headrow \fhead{Block} & \fhead{What it does} & \fhead{Port, image} \\
+  \endhead
+  Streamlit UI\newline\file{frontend/} & The only part a user sees: Role Finder, Player Profile,
+    Similar Players, Compare Players, Out of Position, Role Explorer, Pipeline Console, Help.
+    Talks to the backend only, through one REST client; embeds Grafana and links MLflow. &
+    8501\newline\code{footballiq-frontend} \\
+  FastAPI backend\newline\file{backend/} & 26 operations under \code{/api/v1}: search,
+    profiles, prediction with explanation, similar players, comparison, insights, registry and
+    rollback, pipeline status and trigger, drift report, Alertmanager webhook. Downloads the
+    champion's serving bundle from MLflow (SHA-256 checked) and computes feature drift (PSI)
+    every 15\,s. & 8000\newline\code{footballiq-backend} \\
+  Model server\newline\file{pipelines/serve/} & MLflow model serving of the model with the
+    registry alias \code{champion}; \code{POST /invocations} returns role probabilities and
+    per-feature contributions. A supervisor polls the alias every 30\,s and restarts serving when
+    it moves, so deploy and rollback are alias moves. & 5001\newline\code{footballiq-ml} \\
+  MLflow\newline\file{infra/mlflow/} & Experiment tracking (experiments
+    \code{footballiq-training} and \code{footballiq-pipeline}) and the model registry with the
+    aliases \code{champion} and \code{previous}. SQLite and artefacts in \archstore\code{/mlflow}.
+    & 5000\newline\code{footballiq-mlflow} \\
+  DVC pipeline\newline\file{dvc.yaml} & The ML lifecycle and the CI pipeline
+    (\cref{arch:fig-dag}). Ray parses matches in parallel; every stage logs duration, status and
+    throughput to MLflow and the Pushgateway. & on demand\newline\code{footballiq-ml} \\
+  Pipeline runner\newline\file{pipelines/runner/} & Runs the pipeline on request from the console
+    or a drift alert. One run at a time (409 otherwise), 30-minute cool-down for alert runs (429).
+    & 8100\newline\code{footballiq-ml} \\
+  DVC remote & Local folder \archstore\code{/dvc-remote} holding raw data, tables and models. No
+    cloud service. & none \\
+  Prometheus & Scrapes the \code{/metrics} endpoint of all nine services every 10\,s and
+    evaluates nine alert rules, among them \code{FeatureDriftHigh} (max PSI $> 0.2$ for 1 min).
+    & 9090\newline\code{prom/prometheus} \\
+  Pushgateway & Holds metrics of short-lived pipeline stages; persisted to a volume. &
+    9091\newline\code{prom/pushgateway} \\
+  Alertmanager & Forwards alerts to the backend webhook \code{/api/v1/alerts}. &
+    9093\newline\code{prom/alertmanager} \\
+  Grafana & Three provisioned dashboards (service health, model and drift, pipeline), embedded in
+    the Pipeline Console. & 3000\newline\code{grafana/grafana} \\
+  \bottomrule
+\end{longtable}}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pipeline_dag}
+  \caption{DVC pipeline. \code{lint\_test} (ruff and unit tests) gates \code{register}, so a
+    failing test stops a model from being deployed.}
+  \label{arch:fig-dag}
+\end{figure}
+
+% =====================================================================================
+\chapter{Main flows}
+\label{arch:ch-flows}
+
+\begin{description}[style=nextline, leftmargin=1.4em, font=\sffamily\bfseries\color{fiqPitchDeep}]
+  \item[Prediction] UI $\rightarrow$ \api{GET}{/players/\{key\}/predict} or \api{POST}{/predict}
+    $\rightarrow$ backend validates and builds the 46-feature vector $\rightarrow$ model server
+    \code{/invocations} $\rightarrow$ backend adds alternatives, records metrics and the drift
+    window $\rightarrow$ UI shows the role card.
+  \item[Training and deployment] \code{dvc repro} runs the DAG; \code{train} picks the best model
+    by grouped cross-validated macro-F1; \code{register} creates a registry version and moves
+    \code{champion} only if the model passes acceptance and beats the current champion; the model
+    server and backend reload.
+  \item[Drift-triggered retraining] PSI above 0.2 for a minute $\rightarrow$ Prometheus alert
+    $\rightarrow$ Alertmanager $\rightarrow$ backend webhook $\rightarrow$ runner retrains
+    $\rightarrow$ new champion only if it passes the same gate.
+  \item[Rollback] The console (or \code{python -m pipelines.rollback --to-version N}) moves
+    \code{champion} to an earlier version; the model server reloads it within seconds.
+\end{description}
+
+% =====================================================================================
+\chapter{Loose coupling}
+\label{arch:ch-coupling}
+
+Frontend and backend are separate images and services joined only by REST. All calls go through
+\file{frontend/ui/api\_client.py}; the base URL comes from the environment variable
+\code{API\_BASE\_URL} (\code{http://backend:8000/api/v1} in Compose). The frontend image contains
+only \file{frontend/ui}, so it cannot import backend or model code. Timeouts and HTTP errors
+become one error type that the UI shows as a message, never a crash.
+
+% =====================================================================================
+\chapter{Deployment and storage}
+\label{arch:ch-deployment}
+
+Everything is defined in \file{docker-compose.yml}; machine-specific values (store folder, image
+tag, host ports) come from \file{.env}. Health checks give the start order \code{mlflow},
+\code{model-server}, \code{backend}, \code{frontend}. The four images are on Docker Hub as
+\code{mohdaseel/footballiq-\{ml,backend,frontend,mlflow\}}, tagged \code{latest} and with the Git
+short SHA.
+
+\begin{lstlisting}[language=bash]
+docker compose up -d                                       # start the nine services
+docker compose run --rm pipeline python -m pipelines.run   # run the DVC pipeline
+docker compose down                                        # stop; data is kept
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Where data, models and state live.}
+  \label{arch:tab-storage}
+  \begin{tabularx}{\linewidth}{@{}P{58mm}L@{}}
+    \headrow \fhead{Location} & \fhead{Content} \\
+    \file{data/}, \file{models/} & Raw data, tables, model and serving bundle; DVC outputs \\
+    \file{reports/} & Stage reports and metrics, tracked by Git \\
+    \archstore\code{/dvc-remote} & DVC remote: copies of all DVC outputs \\
+    \archstore\code{/mlflow} & MLflow runs, registry and artefacts \\
+    Docker named volumes & Prometheus, Pushgateway, Alertmanager and Grafana state \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

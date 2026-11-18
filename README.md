@@ -26,10 +26,14 @@ registry-based rollback.
 | Serving | p95 latency 65 ms at concurrency 4, 0 errors |
 | Tests | 136 unit tests and 15 integration/end-to-end tests pass |
 
-Documentation: [architecture](docs/architecture.md) · [high-level design](docs/hld.md) ·
-[low-level design / API](docs/lld.md) · [test plan](docs/test_plan.md) ·
-[test report](docs/test_report.md) · [user manual](docs/user_manual.md).
-PDF copies of all documents are in [docs/pdf](docs/pdf).
+Documentation (PDF): [1 Architecture](docs/pdf/1_Architecture.pdf) ·
+[2 High-Level Design](docs/pdf/2_High_Level_Design.pdf) ·
+[3 Low-Level Design / API](docs/pdf/3_Low_Level_Design.pdf) ·
+[4 Test Plan and Report](docs/pdf/4_Test_Plan_and_Report.pdf) ·
+[5 User Manual](docs/pdf/5_User_Manual.pdf) ·
+[complete project report](docs/pdf/FootballIQ_Project_Report.pdf).
+The reports are written in LaTeX (`docs/report`); rebuild the PDFs with
+`docker compose --profile docs run --rm docs`.
 
 ## Requirements
 
@@ -172,7 +176,7 @@ infra/mlflow/    MLflow tracking server image
 data/            DVC-managed datasets (raw, interim, processed)
 models/          DVC-managed model and serving bundle
 reports/         stage reports, metrics, test results and plots
-docs/            architecture, HLD, LLD, test plan and report, user manual (+ PDF copies in docs/pdf)
+docs/            reports: LaTeX sources in docs/report, PDFs in docs/pdf, screenshots in docs/images
 dvc.yaml         pipeline definition; params.yaml holds all parameters
 MLproject        MLflow Project entry points (same Docker image as the pipeline)
 ```

@@ -1,0 +1,52 @@
+% System architecture: every box is a container in docker-compose.yml (pipeline: on demand).
+% Four bands, top to bottom: application, ML lifecycle, data, monitoring. Units: mm.
+\begin{tikzpicture}[x=1mm, y=1mm, every node/.style={font=\sffamily\small},
+    b/.style={fiq/box, minimum width=30mm, minimum height=10mm},
+    app/.style={b, fill=fiqPitch!14, draw=fiqPitch},
+    mon/.style={b, fill=roleCB!8, draw=roleCB},
+    lab/.style={fiq/label, fill=white, inner sep=1pt}]
+  % bands
+  \begin{scope}[on background layer]
+    \foreach \y/\h/\t in {8/-16/Application, -17/-14/ML lifecycle, -40/-14/Data, -64/-34/Monitoring}
+      \fill[fiqPaper!60, rounded corners=3pt] (-17,\y) rectangle (139,\y+\h);
+    \foreach \y/\t in {6/Application, -19/ML lifecycle, -42/Data, -66/Monitoring}
+      \node[fiq/label, anchor=north west, font=\sffamily\scriptsize\bfseries\color{fiqMuted}] at (-16,\y) {\t};
+  \end{scope}
+  % application
+  \node[b, minimum width=16mm] (user) at (-6,-4) {User\\[-2pt]{\scriptsize browser}};
+  \node[app] (ui) at (24,-4) {\textbf{Streamlit UI}\\[-2pt]{\scriptsize frontend :8501}};
+  \node[app] (be) at (68,-4) {\textbf{FastAPI backend}\\[-2pt]{\scriptsize backend :8000}};
+  \node[app] (ms) at (112,-4) {\textbf{Model server}\\[-2pt]{\scriptsize MLflow serving :5001}};
+  % ML lifecycle
+  \node[b] (run) at (24,-29) {\textbf{Pipeline runner}\\[-2pt]{\scriptsize :8100}};
+  \node[b] (mlf) at (112,-29) {\textbf{MLflow}\\[-2pt]{\scriptsize tracking, registry :5000}};
+  % data
+  \node[fiq/store, minimum width=24mm, minimum height=10mm] (sb) at (-3,-52) {StatsBomb\\[-2pt]{\scriptsize Open Data}};
+  \node[b, fill=fiqFoil!20, draw=fiqFoil!75!black] (dvc) at (32,-52) {\textbf{DVC pipeline}\\[-2pt]{\scriptsize Ray, scikit-learn}};
+  \node[fiq/store, minimum width=28mm, minimum height=10mm] (store) at (74,-52) {DVC remote\\[-2pt]{\scriptsize self-hosted store}};
+  % monitoring
+  \node[mon] (pg) at (24,-76) {\textbf{Pushgateway}\\[-2pt]{\scriptsize :9091}};
+  \node[mon] (prom) at (68,-76) {\textbf{Prometheus}\\[-2pt]{\scriptsize :9090}};
+  \node[mon] (am) at (112,-76) {\textbf{Alertmanager}\\[-2pt]{\scriptsize :9093}};
+  \node[mon] (gf) at (68,-91) {\textbf{Grafana}\\[-2pt]{\scriptsize :3000}};
+
+  % request path
+  \draw[fiq/arrow] (user) -- (ui);
+  \draw[fiq/arrow, line width=1.4pt, color=fiqPitchDeep] (ui) -- node[lab, above=1pt]{REST only} (be);
+  \draw[fiq/arrow] (be) -- node[lab, above=1pt]{/invocations} (ms);
+  \draw[fiq/arrow] (ms) -- node[lab, right=1pt, align=left]{loads the\\champion} (mlf);
+  \draw[fiq/arrow] (be.south east) -- node[lab, sloped, below=1pt]{model info, versions} (mlf.north west);
+  % pipeline path
+  \draw[fiq/arrow] (be.south west) -- node[lab, sloped, above=1pt]{/trigger} (run.north east);
+  \draw[fiq/arrow] (run) -- node[lab, right=1pt]{dvc repro} (dvc);
+  \draw[fiq/arrow] (dvc) -- node[lab, above=1pt]{fetch} (sb);
+  \draw[fiq/arrow, <->] (dvc) -- node[lab, above=1pt]{push, pull} (store);
+  \draw[fiq/arrow] (dvc.north east) -- node[lab, sloped, above=1pt, pos=0.62]{runs, metrics, register} (mlf.south west);
+  % monitoring path
+  \draw[fiq/soft] (dvc) -- node[lab, right=1pt]{stage metrics} (pg);
+  \draw[fiq/soft] (prom) -- node[lab, above=1pt]{scrape} (pg);
+  \draw[fiq/arrow] (prom) -- node[lab, above=1pt]{alerts} (am);
+  \draw[fiq/arrow] (gf) -- node[lab, right=1pt]{PromQL} (prom);
+  \draw[fiq/arrow, color=fiqRed, line width=1pt] (am.east) -- ++(9,0) |- node[lab, pos=0.25, right=1pt, align=left]{webhook\\/alerts\\(retrain)} ([yshift=2mm]be.north) -- (be.north);
+  \node[fiq/label, align=left, anchor=west] at (82,-91) {Prometheus scrapes every\\service's \code{/metrics}};
+\end{tikzpicture}

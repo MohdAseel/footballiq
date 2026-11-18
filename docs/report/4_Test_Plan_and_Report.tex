@@ -1,0 +1,10 @@
+% Test Plan, Test Cases and Test Report: standalone document. Build: latexmk 4_Test_Plan_and_Report.tex
+\documentclass[11pt, a4paper, openany]{report}
+\usepackage{footballiq}
+\renewcommand{\fiqdoctitle}{Test Plan and Report}
+\hypersetup{pdftitle={FootballIQ: Test Plan, Test Cases and Test Report}}
+\begin{document}
+\fiqcover{Test Plan, Test Cases and Test Report}{What is tested, how, the acceptance criteria and the results of the latest run}{Document 4 of 5}
+\tableofcontents
+\input{body/testing}
+\end{document}

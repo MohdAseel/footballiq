@@ -1,0 +1,19 @@
+% Complete project report: the five documents as parts. Build: latexmk FootballIQ_Project_Report.tex
+\documentclass[11pt, a4paper, openany]{report}
+\usepackage{footballiq}
+\renewcommand{\fiqdoctitle}{Project Report}
+\hypersetup{pdftitle={FootballIQ: Project Report}}
+\begin{document}
+\fiqcover{Project Report}{Architecture, design, API, testing and user manual of an AIOps application that predicts a footballer's tactical role}{Complete report: documents 1 to 5}
+{\setcounter{tocdepth}{0}\setlength{\cftbeforechapskip}{0.25em}\setlength{\cftbeforepartskip}{0.9em}\tableofcontents}
+\part{Architecture}
+\input{body/architecture}
+\part{High-Level Design}
+\input{body/hld}
+\part{Low-Level Design}
+\input{body/lld}
+\part{Test Plan, Test Cases and Test Report}
+\input{body/testing}
+\part{User Manual}
+\input{body/user_manual}
+\end{document}

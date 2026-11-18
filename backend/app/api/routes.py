@@ -1,6 +1,7 @@
 """All ``/api/v1`` endpoints. Route handlers are synchronous so blocking I/O runs in a thread pool.
 
-Endpoint contract (paths, methods, schemas, status codes) is documented in ``docs/lld.md``.
+Endpoint contract (paths, methods, schemas, status codes) is documented in the Low-Level Design
+(``docs/report/body/lld.tex``, built to ``docs/pdf/3_Low_Level_Design.pdf``).
 """
 
 from __future__ import annotations

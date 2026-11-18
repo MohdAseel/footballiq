@@ -1,0 +1,156 @@
+% Test Plan, Test Cases and Test Report (Document 4 of 5). Included by 4_Test_Plan_and_Report.tex
+% and by the full project report. Labels use the prefix test:.
+\providecommand{\testgroup}[2]{\rowcolor{fiqPaper}\multicolumn{#1}{@{}l}{\sffamily\bfseries\small\color{fiqPitchDeep}#2}}
+\providecommand{\testyes}{\leavevmode{\sffamily\bfseries\small\color{fiqPitch}yes}}
+
+% ======================================================================
+\chapter{Test plan}
+\label{test:ch-plan}
+
+\begin{table}[H]
+\centering\small
+\caption{Test levels.}
+\label{test:tab-levels}
+\begin{tabularx}{\linewidth}{@{}P{20mm}LP{30mm}r@{}}
+\headrow \fhead{Level} & \fhead{What it covers} & \fhead{Location} & \fhead{Tests} \\
+Unit & Functions and modules with fixtures and mocks: event counting, features, Ray parsing, split
+  leakage, model package, promotion gate, API routes, UI pages & \file{pipelines/}, \file{backend/},
+  \file{frontend/tests} & 119 \\
+Integration & Real services together: registry, model-server contract, runner, Prometheus
+  targets, alert routing, Grafana, live alias switch & \file{tests/integration} & 8 \\
+End-to-end & User flows over the real REST API, bad input, metrics, latency & \file{tests/e2e} & 7 \\
+Load & 300 predictions at concurrency 4: p95 latency and errors & \file{pipelines/tools} & 1 tool \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Parametrised tests expand the 134 test functions into 151 executed cases. Integration and
+end-to-end tests run only with \code{STACK\_TESTS=1} against the running stack. In CI, the DVC
+stage \code{lint\_test} runs \code{ruff} and the unit tests and writes
+\file{reports/tests/summary.json}; \code{register} depends on it, so a lint finding or failing
+test stops a model from being deployed.
+
+\textbf{Entry:} code committed, images built, data available, stack healthy for stack tests.
+\textbf{Exit:} no lint findings, every test passes, every acceptance criterion
+(\cref{test:tab-ac}) is met.
+
+\begin{lstlisting}
+docker compose run --rm pipeline dvc repro lint_test                          # CI gate
+docker compose run --rm --no-deps -e STACK_TESTS=1 pipeline pytest tests -q   # stack tests
+docker compose run --rm --no-deps pipeline python -m pipelines.tools.load_test --requests 300 --concurrency 4
+\end{lstlisting}
+
+% ======================================================================
+\chapter{Test cases}
+\label{test:ch-cases}
+
+Every case is automated with pytest.
+
+{\small
+\setlength{\LTpre}{4pt}
+\begin{longtable}{@{}P{11mm}P{78mm}P{63mm}@{}}
+\caption{Test cases with input and expected result.}
+\label{test:tab-tc}\\
+\headrow \fhead{ID} & \fhead{Case and input} & \fhead{Expected result} \\
+\endfirsthead
+\headrow \fhead{ID} & \fhead{Case and input} & \fhead{Expected result} \\
+\endhead
+\bottomrule
+\endfoot
+\testgroup{3}{Data and data engineering}\\
+TC-01 & Competition names from \code{params.yaml}; an unknown name & IDs resolved; close candidates suggested \\
+TC-02 & Download from a server failing twice; file already present; HTTP 404 & Retried and saved; existing file skipped; 404 not retried \\
+TC-03 & Match file with missing keys and wrong types & Problems listed; stage fails above tolerance \\
+TC-04 & Fixture events of a forward and a defender & Correct shots, xG, box touches, tackles, interceptions \\
+TC-05 & Lineup with position changes and a substitution & Minutes per position add up \\
+TC-06 & Same matches parsed with Ray and sequentially & Identical rows; failed matches reported, not raised \\
+\testgroup{3}{Features and training}\\
+TC-07 & Players in several seasons, train/test split & Zero players in both sets \\
+TC-08 & Player rows with minutes per position; zero attempts & Majority label; correct per-90; 0 not NaN \\
+TC-09 & Zone shares, pass network, xT grid & Shares sum to 1; xT higher near goal \\
+TC-10 & Hyperparameter grid; unknown model family & All combinations; clear error \\
+TC-11 & Predictions with known outcome & Correct macro-F1, top-2, acceptance flag \\
+TC-12 & Model saved as MLflow pyfunc and loaded & Same probabilities and contributions \\
+TC-13 & Candidate against a champion that saw some test players & Champion re-scored on unseen players only; promote only if better \\
+\testgroup{3}{API and model}\\
+TC-14 & Model input with a missing or non-numeric feature & Clear error naming it \\
+TC-15 & \code{POST /predict}: out-of-range, missing, unknown field, not JSON & 422; \code{details} names the field \\
+TC-16 & \code{GET /players/9-9-9}; \code{GET /players/abc} & 404 plain message; 422 \\
+TC-17 & \code{GET /players?limit=0} & 422 \code{validation\_error} \\
+TC-18 & Predict an existing player & Role, confidence, alternatives, explanation, actual role \\
+TC-19 & \code{POST /predict} with valid statistics & 200 with a prediction \\
+TC-20 & Model server unreachable & 503 with a plain message \\
+TC-21 & Backend without a champion bundle & 503 on model endpoints \\
+TC-22 & Serving bundle with a wrong SHA-256 & Bundle rejected \\
+TC-23 & Roll back to the previous version; to the served version & 200 and alias moved; 400 \\
+\testgroup{3}{Monitoring and runner}\\
+TC-24 & Stable inputs, then shifted inputs & PSI low, then above 0.2 \\
+TC-25 & Drift alert payload; runner missing & Retrain requested; webhook does not crash \\
+TC-26 & Two triggers in a row; alert inside the cool-down & 409; 429 \\
+\testgroup{3}{User interface and monitoring configuration}\\
+TC-27 & Every page with a mocked backend returning errors & No exception; friendly messages \\
+TC-28 & Search ``test'' and click a result; type statistics & Prediction shown in both flows \\
+TC-29 & Committed Grafana JSON and Prometheus config & Up to date; every target and rule present \\
+\testgroup{3}{Integration and end-to-end (running stack)}\\
+TC-30 & Real \code{/invocations} call & 7 role probabilities, one contribution per feature \\
+TC-31 & Prometheus targets & All up \\
+TC-32 & Move \code{champion} through the API & Model server and backend switch, then switch back \\
+TC-33 & Search, profile, predict, similar, role profile & Every step 200, consistent data \\
+TC-34 & 100 predictions at concurrency 4 & No errors, p95 $< 1$\,s \\
+\end{longtable}}
+
+% ======================================================================
+\chapter{Test report}
+\label{test:ch-results}
+
+Run of 17 November 2026 on commit \code{129c6bf}, model version 5 (champion), image
+\code{footballiq-ml} (Python 3.12) with the full stack running; load test of 18 November 2026
+(\file{reports/load\_test.json}). The unit suite was re-run through \code{dvc repro lint\_test}
+on 18 November with the same result.
+
+\begin{table}[H]
+\centering\small
+\caption{Test totals.}
+\label{test:tab-summary}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\headrow \fhead{Suite} & \fhead{Total} & \fhead{Passed} & \fhead{Failed} & \fhead{Time} \\
+Lint (\code{ruff check .}) & 1 & 1 & 0 & -- \\
+Unit: pipelines 80, backend 35, frontend 21 & 136 & 136 & 0 & 19.5\,s \\
+Integration 8 and end-to-end 7 (stack running) & 15 & 15 & 0 & 51.0\,s \\
+\midrule
+\textbf{All test cases} & \textbf{151} & \textbf{151} & \textbf{0} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Acceptance criteria: targets fixed in the plan and measured results.}
+\label{test:tab-ac}
+\begin{tabularx}{\linewidth}{@{}lP{50mm}P{22mm}Lr@{}}
+\headrow \fhead{ID} & \fhead{Criterion} & \fhead{Target} & \fhead{Result} & \fhead{Met} \\
+AC-1 & Test macro-F1 (\code{evaluate}) & $\geq 0.65$ & \textbf{0.808} & \testyes \\
+AC-2 & Test top-2 accuracy & $\geq 0.85$ & \textbf{0.964} & \testyes \\
+AC-3 & Latency p95, 300 requests, concurrency 4 & $< 1$\,s & \textbf{103.5\,ms} (p50 44.1, 0 errors, 74.9 req/s) & \testyes \\
+AC-4 & Unit tests & 100\,\% pass & \textbf{136/136} & \testyes \\
+AC-5 & Invalid input in API and UI & message, no crash & TC-14 to TC-17, TC-27 pass & \testyes \\
+AC-6 & \code{docker compose up -d} & healthy $< 3$\,min & \textbf{24\,s}, 9 services & \testyes \\
+AC-7 & Pipeline throughput & reported & \textbf{341,819 events/s}, 3.0$\times$ with 4 Ray workers & \testyes \\
+AC-8 & Players in both train and test & 0 & \textbf{0} & \testyes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keypoint}[title=Verdict.]
+All 151 test cases pass and all eight acceptance criteria are met.
+\end{keypoint}
+
+\textbf{Model quality} on 615 unseen player-seasons: accuracy 0.870, balanced accuracy 0.820,
+macro-F1 0.808, top-2 0.964. F1 per role: \role{CB} 0.972, \role{FB} 0.964, \role{DM} 0.882,
+\role{CF} 0.861, \role{W} 0.847, \role{CM} 0.661, \role{AM} 0.469. Attacking midfielders are the
+documented limitation (Document 2).
+
+\textbf{Observations.} A model switch gives about 5\,s of 503 responses, so load tests run with
+the model already loaded. The Pipeline dashboard was empty after a Pushgateway restart; fixed
+with a persisted volume and a re-push on runner start (UT-P-61). Search results with identical
+labels selected the wrong player; fixed with unique titles (UT-F-14).

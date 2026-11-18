@@ -1,0 +1,10 @@
+% User Manual: standalone document. Build: latexmk 5_User_Manual.tex
+\documentclass[11pt, a4paper, openany]{report}
+\usepackage{footballiq}
+\renewcommand{\fiqdoctitle}{User Manual}
+\hypersetup{pdftitle={FootballIQ: User Manual}}
+\begin{document}
+\fiqcover{User Manual}{How to use FootballIQ, written for people without a technical background}{Document 5 of 5}
+\tableofcontents
+\input{body/user_manual}
+\end{document}

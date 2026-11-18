@@ -21,3 +21,6 @@ desktop.ini
 .idea/
 
 # DVC-managed outputs add their own entries in data/, models/ and reports/ .gitignore files.
+
+# LaTeX auxiliary files (latexmk aux_dir); the PDFs in docs/pdf are committed
+docs/report/build/

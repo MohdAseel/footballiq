@@ -1,19 +1,19 @@
 {
   "api": "http://backend:8000/api/v1",
   "concurrency": 4,
-  "duration_s": 3.07,
+  "duration_s": 4.0,
   "error_rate": 0.0,
   "errors": 0,
-  "finished_at": "2026-11-14T15:19:21.875912+00:00",
-  "max_ms": 139.1,
-  "mean_ms": 40.7,
-  "p50_ms": 35.5,
-  "p90_ms": 67.7,
-  "p95_ms": 74.7,
+  "finished_at": "2026-11-18T10:39:46.849986+00:00",
+  "max_ms": 161.7,
+  "mean_ms": 53.2,
+  "p50_ms": 44.1,
+  "p90_ms": 90.6,
+  "p95_ms": 103.5,
   "p95_threshold_ms": 1000.0,
-  "p99_ms": 115.9,
+  "p99_ms": 132.3,
   "passed": true,
   "requests": 300,
   "succeeded": 300,
-  "throughput_rps": 97.8
+  "throughput_rps": 74.9
 }

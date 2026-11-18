@@ -1,0 +1,209 @@
+% High-Level Design body. Included by 2_High_Level_Design.tex and by the full project report.
+% Labels use the prefix hld: to stay unique in the combined report.
+
+% Two-column design-choice table: \begin{choices}{Caption}{label} rows \end{choices}
+\providecommand{\hldhead}[2]{\headrow \fhead{#1} & \fhead{#2} \\}
+\ifcsname choices\endcsname\else
+\newenvironment{choices}[2]{\begingroup\small
+  \begin{longtable}{@{}P{0.3\linewidth}P{0.66\linewidth}@{}}
+  \caption{#1}\label{#2}\\ \hldhead{Choice}{Reason} \endfirsthead
+  \hldhead{Choice}{Reason (continued)} \endhead
+  \bottomrule \endlastfoot}
+  {\end{longtable}\endgroup}
+\fi
+
+% =====================================================================================
+\chapter{Goal and success criteria}
+\label{hld:ch-goals}
+
+Positions such as DF, MF and FW hide what a footballer actually does. FootballIQ predicts a
+player's \emph{tactical role} from match statistics and explains the prediction, for scouts and
+fans without a technical background. Goalkeepers are excluded. The blocks of the system are
+described in Document 1; this document records each design choice and why it was made.
+
+\begin{table}[H]
+  \centering\small
+  \caption{The seven roles: player-seasons in the data and test-set F1 of the served model.}
+  \label{hld:tab-roles}
+  \begin{tabular}{@{}llrr@{}}
+    \headrow \fhead{Code} & \fhead{Role} & \fhead{Player-seasons} & \fhead{Test F1} \\
+    \role{CB} & Centre-back & 701 & 0.972 \\
+    \role{FB} & Full-back or wing-back & 638 & 0.964 \\
+    \role{DM} & Defensive midfielder & 434 & 0.882 \\
+    \role{CM} & Central midfielder & 284 & 0.661 \\
+    \role{AM} & Attacking midfielder or second striker & 117 & 0.469 \\
+    \role{W}  & Winger or wide midfielder & 532 & 0.847 \\
+    \role{CF} & Centre-forward & 369 & 0.861 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Acceptance criteria, fixed before training, and the latest results (Document 4).}
+  \label{hld:tab-acceptance}
+  \begin{tabularx}{\linewidth}{@{}lP{0.36\linewidth}lL@{}}
+    \headrow \fhead{ID} & \fhead{Criterion} & \fhead{Target} & \fhead{Result} \\
+    AC-1 & Test macro-F1 & $\geq 0.65$ & \textbf{0.808} \\
+    AC-2 & Test top-2 accuracy & $\geq 0.85$ & \textbf{0.964} \\
+    AC-3 & Prediction latency p95 (concurrency 4) & $< 1$\,s & \textbf{103.5\,ms} \\
+    AC-4 & Unit tests & all pass & \textbf{136/136} \\
+    AC-5 & Invalid UI input & no crash, clear message & met \\
+    AC-6 & \code{docker compose up -d} healthy & $< 3$\,min & \textbf{24\,s} \\
+    AC-7 & Pipeline throughput & reported & \textbf{341,819 events/s}, 3.0$\times$ \\
+    AC-8 & No player in both train and test & 0 & \textbf{0} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =====================================================================================
+\chapter{Data and data engineering}
+\label{hld:ch-data}
+
+\begin{choices}{Design choices for data and data engineering.}{hld:tab-data}
+  StatsBomb Open Data (events and lineups) &
+    Lineups give each player's exact position per match, so labels come from data. Raw events
+    allow real feature engineering. Free and reproducible. \\ \midrule
+  47 men's competition-seasons since 2003 (2,616 matches, 9.3\,M events) &
+    Enough players per role and a mix of leagues and tournaments for domain checks. \\ \midrule
+  Sample = player-season with $\geq 450$ minutes (270 for tournaments) &
+    Per-90 statistics are unstable for few minutes. 13,285 rows $\rightarrow$ 3,075 after this,
+    excluding goalkeepers and the label rule. \\ \midrule
+  Label = position with most minutes, $\geq 40\,\%$ share; left and right merged &
+    A clear majority role (only 34 ambiguous players dropped); role is about function, not
+    side. \\ \midrule
+  Domains \code{club\_full}, \code{club\_team}, \code{tournament} on every row &
+    Coverage differs by source, so quality is reported per domain and the bias is visible. \\
+    \midrule
+  Ray tasks for preprocessing &
+    Thousands of medium JSON files, not one big table: Ray runs plain Python in parallel with
+    no JVM. Full run: 2,616 matches in 27\,s, 341,819 events/s, 3.0$\times$ faster than
+    sequential with 4 workers. \\ \midrule
+  Worker counts configurable (default 4) &
+    Same code on a small laptop or a workstation. \\ \midrule
+  Quality checks in \code{validate\_raw} and \code{features} &
+    Missing files, schema errors and out-of-range values stop the pipeline before training. \\
+\end{choices}
+
+% =====================================================================================
+\chapter{Features and model}
+\label{hld:ch-model}
+
+The model uses 46 per-90 and spatial features in 11 switchable groups (attacking, passing,
+possession, defending, spatial, progression, threat, network, zones, pressing, chance).
+Exploratory analysis (\code{eda} stage) showed strong class imbalance (701 \role{CB} against
+117 \role{AM}), correlated heavy-tailed counts, and two natural axes, pitch depth and width.
+Ablation shows defending, spatial and zone features carry most of the signal.
+
+\begin{choices}{Design choices for features and modelling.}{hld:tab-model}
+  Grouped splits and folds by \code{player\_id} &
+    A player appears in several seasons; a random split leaks identity. Zero overlap is
+    asserted. \\ \midrule
+  Selection by cross-validated macro-F1, \code{class\_weight="balanced"} &
+    Every role counts equally despite the imbalance; top-2 accuracy is reported because some
+    players are hybrids. \\ \midrule
+  Three families compared (11 configurations, 5-fold grouped CV) &
+    Logistic regression 0.804, random forest 0.798, gradient boosting 0.795: a tie within
+    one standard deviation. \\ \midrule
+  Champion: logistic regression, $C = 0.1$, standardised features &
+    Best score, exact per-feature contributions, cheapest to serve. Test: macro-F1 0.808,
+    accuracy 0.870, top-2 0.964 on 615 unseen players. \\ \midrule
+  Calibration tried and rejected &
+    It made log loss worse (0.36 $\rightarrow$ 0.52). \\ \midrule
+  Custom MLflow pyfunc with probabilities and contributions &
+    The explanation is versioned with the model and the backend stays model-agnostic. \\
+\end{choices}
+
+% =====================================================================================
+\chapter{Pipeline, tracking and serving}
+\label{hld:ch-pipeline}
+
+\begin{choices}{Design choices for versioning, tracking, serving and deployment.}{hld:tab-serving}
+  Git for code, DVC for data and models, local DVC remote &
+    DVC adds pipeline lineage; cloud services are not allowed. No file is in Git LFS (the
+    account's LFS budget is exhausted and the PDFs are small). \\ \midrule
+  \file{dvc.yaml} as the CI pipeline, \code{lint\_test} gating \code{register} &
+    Only changed stages re-run; untested code cannot deploy a model. \\ \midrule
+  Training refuses a dirty Git tree; commit passed as \code{GIT\_COMMIT}; fixed seeds &
+    Every model maps to one commit, one data hash and one MLflow run. \\ \midrule
+  MLflow tracking beyond autolog &
+    Per-class and per-domain metrics, confusion matrix, SHAP and permutation importance,
+    dataset hash, commit, \code{pip freeze}, a model card per version, and one run per pipeline
+    stage. \\ \midrule
+  MLflow model serving behind FastAPI &
+    The model is served by MLflow; FastAPI adds search, similarity and validation for the UI.
+    \\ \midrule
+  Registry aliases \code{champion} and \code{previous}; server polls the alias &
+    Deployment and rollback are alias moves: no rebuild, no Docker socket. A switch costs
+    about 5\,s of 503 responses. \\ \midrule
+  Promotion gate &
+    A model becomes champion only if it passes acceptance and beats the champion on test
+    players neither trained on. \\ \midrule
+  Docker Compose, separate frontend and backend images; \file{MLproject} &
+    Identical environments everywhere; independent services. \\
+\end{choices}
+
+% =====================================================================================
+\chapter{Frontend and monitoring}
+\label{hld:ch-frontend}
+
+\begin{choices}{Design choices for the frontend and monitoring.}{hld:tab-monitoring}
+  Streamlit, REST-only client, configurable base URL &
+    Widgets restrict input to valid ranges; the UI could be replaced without touching the
+    backend. \\ \midrule
+  Football sticker-album look &
+    Each result is a trading card in role colours with an animated signature move (sliding
+    tackle for \role{CB} to bicycle kick for \role{CF}), done in CSS and SVG with no server
+    work. \\ \midrule
+  Search shows an open list; a click predicts &
+    Fewer steps for non-technical users; the result says what the model used and how long it
+    took. \\ \midrule
+  Plain-language errors, bundled fonts, reduced motion &
+    Users see what to do; works offline; respects accessibility settings. \\ \midrule
+  Pipeline Console &
+    One screen for the DAG, runs, failures, throughput, versions with rollback, drift and
+    embedded Grafana. \\ \midrule
+  Prometheus in every service; Pushgateway for pipeline stages &
+    Requests, latency, errors, inference time, drift, pipeline status and resources are all
+    scraped; batch stages push. \\ \midrule
+  PSI per feature on a rolling window of live inputs &
+    Simple, interpretable, standard threshold 0.2. \\ \midrule
+  Alert $\rightarrow$ backend webhook $\rightarrow$ runner retrains &
+    Monitoring acts, limited by a 30-minute cool-down; the promotion gate decides whether the
+    new model is served. \\ \midrule
+  Security &
+    Secrets only in \file{.env}; SHA-256 check of the serving bundle; Pydantic validation;
+    non-root containers. Data is public, so it is not encrypted at rest. \\
+\end{choices}
+
+% =====================================================================================
+\chapter{Limitations}
+\label{hld:ch-limits}
+
+\begin{itemize}
+  \item One-club seasons over-represent a few teams (macro-F1 0.74 against 0.82 for full
+        league seasons); women's competitions are not included.
+  \item A model switch causes a few seconds of 503 responses.
+\end{itemize}
+
+\section{Attacking midfielders}
+\label{hld:sec-am}
+
+\role{AM} is the weakest role: test F1 0.47, precision 0.38, recall 0.62, but top-2 recall 0.83
+(20 of 24 test players). The cause is the data, not the model:
+
+\begin{itemize}
+  \item \textbf{Few examples:} 117 player-seasons (3.8\,\%), only 24 in the test set.
+  \item \textbf{Unstable label:} AM players spend a median of 62\,\% of minutes in that role
+        (against 94--100\,\% for CB, FB, CF); a 10 in a 4-2-3-1 becomes a central midfielder
+        in a 4-3-3.
+  \item \textbf{Overlapping play:} they pass like central midfielders, dribble like wingers and
+        shoot like strikers.
+  \item \textbf{Balanced weights} keep recall up at the cost of precision.
+\end{itemize}
+
+\begin{keypoint}[title=Decision.]
+AM stays a separate class: merging it would raise the headline metrics but remove a role
+scouts use. Oversampling and per-class thresholds were rejected (label noise, 24 test players).
+The UI shows the confidence and the next two roles, and the model card lists the limitation.
+\end{keypoint}

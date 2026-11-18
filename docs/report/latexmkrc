@@ -1,0 +1,5 @@
+# LuaLaTeX for fontspec; PDFs go to ../pdf, auxiliary files to build/.
+$pdf_mode = 4;
+$lualatex = 'lualatex -interaction=nonstopmode -halt-on-error -file-line-error %O %S';
+$out_dir = '../pdf';
+$aux_dir = 'build';

@@ -1,0 +1,196 @@
+% FootballIQ report style: shared by the five documents and the full project report.
+% Compile with LuaLaTeX (latexmk -lualatex). Colours follow the application's palette.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{footballiq}[2026/11/18 FootballIQ report style]
+
+% ---------------------------------------------------------------- page and fonts
+\RequirePackage[a4paper, top=24mm, bottom=26mm, left=24mm, right=24mm,
+                headheight=14pt, footskip=12mm]{geometry}
+\RequirePackage{amssymb}
+\RequirePackage{fontspec}
+\RequirePackage{microtype}
+\setmainfont{SourceSerif4}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold,
+  ItalicFont=*-RegularIt, BoldItalicFont=*-SemiboldIt, Scale=0.98]
+\setsansfont{Archiv0}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic, Scale=MatchLowercase]
+\setmonofont{SourceCodePro}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold,
+  ItalicFont=*-RegularIt, BoldItalicFont=*-SemiboldIt, Scale=0.84]
+\newfontfamily\displayfont{Archiv0}[Extension=.otf, UprightFont=*-Bold, BoldFont=*-Bold]
+\linespread{1.04}
+\RequirePackage{parskip}
+\setlength{\parskip}{0.45em plus 0.2em}
+\emergencystretch=1.5em
+
+% ---------------------------------------------------------------- colours
+\RequirePackage{xcolor}
+\definecolor{fiqInk}{HTML}{1B1F3B}
+\definecolor{fiqPitch}{HTML}{2F7D4A}
+\definecolor{fiqPitchDeep}{HTML}{1F5A35}
+\definecolor{fiqFoil}{HTML}{E3B23C}
+\definecolor{fiqPaper}{HTML}{E9EEF4}
+\definecolor{fiqRule}{HTML}{D5DCE6}
+\definecolor{fiqMuted}{HTML}{5B6377}
+\definecolor{fiqRed}{HTML}{B04A3C}
+\definecolor{roleCB}{HTML}{1D3F6E}
+\definecolor{roleFB}{HTML}{3A7CA5}
+\definecolor{roleDM}{HTML}{2E6B4F}
+\definecolor{roleCM}{HTML}{5C9E6E}
+\definecolor{roleAM}{HTML}{C0761A}
+\definecolor{roleW}{HTML}{D9461F}
+\definecolor{roleCF}{HTML}{9B1C31}
+\color{fiqInk}
+
+% ---------------------------------------------------------------- headings
+\RequirePackage{titlesec}
+% Start a new page when less than #1 of vertical space is left (keeps headings with their text).
+\newcommand{\fiqneed}[1]{\par\begingroup\dimen0=\dimexpr#1\relax\def\fiqnext{}
+  \ifdim\pagegoal<\maxdimen\ifdim\dimexpr\pagegoal-\pagetotal\relax<\dimen0
+    \def\fiqnext{\newpage}\fi\fi
+  \expandafter\endgroup\fiqnext}
+\titleclass{\part}{top}
+\titleformat{\part}[display]{\displayfont\color{fiqInk}\filright}
+  {\large\color{fiqPitch}\MakeUppercase{Part}~\thepart}{6pt}
+  {\fontsize{30}{34}\selectfont}[\vspace{4pt}{\color{fiqFoil}\titlerule[3pt]}]
+% Chapters run on (no page break) to keep the documents short.
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[block]{\displayfont\fontsize{18}{22}\selectfont\color{fiqInk}}
+  {\color{fiqPitch}\thechapter}{0.6em}{}[\vspace{1pt}{\color{fiqFoil}\titlerule[1.6pt]}]
+\titlespacing*{\chapter}{0pt}{1.6em}{0.8em}
+\titlespacing*{\part}{0pt}{0pt}{14pt}
+\let\fiqchapter\chapter
+\renewcommand{\chapter}{\fiqneed{8\baselineskip}\fiqchapter}
+\titleformat{\section}{\sffamily\bfseries\large\color{fiqPitchDeep}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{fiqInk}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{fiqInk}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.4em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
+\titlespacing*{\subsubsection}{0pt}{0.9em}{0.25em}
+
+% ---------------------------------------------------------------- tables, lists, figures
+\RequirePackage{array, booktabs, tabularx, longtable, multirow, makecell}
+\RequirePackage{colortbl}
+\arrayrulecolor{fiqRule}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Table header row: ink background, white sans text.
+\newcommand{\fhead}[1]{\leavevmode{\color{white}\sffamily\bfseries\small #1}}
+\newcommand{\headrow}{\rowcolor{fiqInk}}
+\RequirePackage{enumitem}
+\setlist{itemsep=0.15em, topsep=0.3em, leftmargin=1.4em}
+\setlist[itemize,1]{label={\color{fiqPitch}\small$\blacktriangleright$}}
+\RequirePackage{graphicx, float}
+\RequirePackage[font=small, labelfont={bf, color=fiqPitchDeep}, skip=6pt]{caption}
+\graphicspath{{../images/}{figures/}}
+
+% ---------------------------------------------------------------- code
+\RequirePackage{listings}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=false, backgroundcolor=\color{fiqPaper},
+  frame=leftline, framerule=2.5pt, rulecolor=\color{fiqPitch}, xleftmargin=8pt,
+  framexleftmargin=6pt, aboveskip=0.7em, belowskip=0.7em, showstringspaces=false,
+  upquote=true}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% ---------------------------------------------------------------- boxes and diagrams
+\RequirePackage[skins, breakable]{tcolorbox}
+\newtcolorbox{keypoint}[1][]{enhanced, breakable, colback=fiqPaper, colframe=fiqPitch,
+  boxrule=0pt, leftrule=3.5pt, arc=2pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
+  fonttitle=\sffamily\bfseries\color{fiqPitchDeep}, coltitle=fiqPitchDeep,
+  attach title to upper={\ \ }, #1}
+\newtcolorbox{caution}[1][]{enhanced, breakable, colback=fiqFoil!12, colframe=fiqFoil,
+  boxrule=0pt, leftrule=3.5pt, arc=2pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
+  fonttitle=\sffamily\bfseries, coltitle=fiqInk, attach title to upper={\ \ }, #1}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc, shapes.geometric}
+\tikzset{
+  fiq/box/.style={draw=fiqInk, line width=0.7pt, rounded corners=2.5pt, fill=white,
+    align=center, font=\sffamily\small, inner sep=5pt, minimum height=9mm},
+  fiq/store/.style={fiq/box, fill=fiqPaper},
+  fiq/stage/.style={fiq/box, fill=fiqPitch!12, draw=fiqPitch, minimum width=24mm},
+  fiq/group/.style={draw=fiqRule, line width=0.8pt, rounded corners=4pt, inner sep=8pt,
+    fill=fiqPaper!45},
+  fiq/label/.style={font=\sffamily\scriptsize\color{fiqMuted}, align=center},
+  fiq/arrow/.style={-{Stealth[length=2.4mm]}, line width=0.8pt, color=fiqInk},
+  fiq/soft/.style={-{Stealth[length=2mm]}, line width=0.7pt, color=fiqMuted, dashed},
+}
+
+% ---------------------------------------------------------------- header, footer, links
+\RequirePackage{fancyhdr, lastpage}
+\newcommand{\fiqdoctitle}{FootballIQ}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\sffamily\scriptsize\color{fiqMuted}FootballIQ\ \textcolor{fiqFoil}{\textbullet}\ \fiqdoctitle}
+\fancyhead[R]{\sffamily\scriptsize\color{fiqMuted}\leftmark}
+\fancyfoot[L]{\sffamily\scriptsize\color{fiqMuted}Mohammed Aseel \textcolor{fiqFoil}{\textbullet}\ DA24B014}
+\fancyfoot[R]{\sffamily\scriptsize\color{fiqMuted}\thepage\ / \pageref*{LastPage}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[R]{\sffamily\scriptsize\color{fiqMuted}\thepage\ / \pageref*{LastPage}}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\RequirePackage{xurl}
+\RequirePackage[hidelinks, pdfusetitle, bookmarksnumbered]{hyperref}
+\hypersetup{colorlinks=true, linkcolor=fiqPitchDeep, urlcolor=fiqPitchDeep,
+  citecolor=fiqPitchDeep, pdfauthor={Mohammed Aseel (DA24B014)}, pdfcreator={LuaLaTeX}}
+\RequirePackage[nameinlink, noabbrev]{cleveref}
+\RequirePackage{tocloft}
+\renewcommand{\cftchapfont}{\sffamily\bfseries}
+\renewcommand{\cftchappagefont}{\sffamily\bfseries}
+\renewcommand{\cftpartfont}{\sffamily\bfseries\large\color{fiqPitchDeep}}
+\renewcommand{\cftpartpagefont}{\sffamily\bfseries\large\color{fiqPitchDeep}}
+\setcounter{tocdepth}{1}
+\renewcommand{\cfttoctitlefont}{\displayfont\fontsize{22}{26}\selectfont\color{fiqInk}}
+\renewcommand{\contentsname}{Contents}
+
+% ---------------------------------------------------------------- helpers
+\newcommand{\role}[1]{{\sffamily\bfseries\color{role#1}#1}}
+\newcommand{\metric}[2]{\textbf{#1}~{\small\color{fiqMuted}#2}}
+\newcommand{\file}[1]{\code{#1}}
+\newcommand{\api}[2]{{\sffamily\bfseries\small\colorbox{fiqPitch}{\color{white}#1}}\ \code{#2}}
+
+% ---------------------------------------------------------------- cover page
+% \fiqcover{Document title}{One-line subtitle}{Document number, e.g. Document 2 of 5}
+\newcommand{\fiqcover}[3]{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[fiqInk] (current page.north west) rectangle ([yshift=-118mm]current page.north east);
+    \foreach \i in {0,...,15} {
+      \fill[white, opacity=0.06] ([xshift=\i*16mm-20mm, yshift=0mm]current page.north east)
+        -- ++(10mm,0) -- ++(-34mm,-118mm) -- ++(-10mm,0) -- cycle; }
+    \fill[fiqFoil] ([yshift=-118mm]current page.north west) rectangle
+      ([yshift=-121.5mm]current page.north east);
+    % role stripe band
+    \foreach \c [count=\k from 0] in {roleCB,roleFB,roleDM,roleCM,roleAM,roleW,roleCF} {
+      \fill[\c] ([xshift=\k*30mm, yshift=-121.5mm]current page.north west) rectangle
+        ++(30mm,-4mm); }
+    \node[anchor=north west, text=white, font=\displayfont\fontsize{14}{16}\selectfont]
+      at ([xshift=24mm, yshift=-22mm]current page.north west) {FootballIQ};
+    \node[anchor=north west, text=fiqFoil, font=\sffamily\small]
+      at ([xshift=24mm, yshift=-30mm]current page.north west)
+      {Which role does a player really play?};
+    \node[anchor=north west, text=white, align=left, text width=150mm,
+          font=\displayfont\fontsize{34}{38}\selectfont]
+      at ([xshift=24mm, yshift=-58mm]current page.north west) {#1};
+    \node[anchor=north west, text=white!82!fiqInk, align=left, text width=150mm,
+          font=\sffamily\large]
+      at ([xshift=24mm, yshift=-92mm]current page.north west) {#2};
+  \end{tikzpicture}
+  \vspace*{112mm}
+  {\sffamily\small\color{fiqMuted}#3}\par\vspace{3mm}
+  {\sffamily\Large\bfseries Mohammed Aseel}\par
+  {\sffamily\large\color{fiqMuted}DA24B014}\par
+  \vfill
+  {\sffamily\small\color{fiqMuted}
+  \begin{tabular}{@{}ll@{}}
+    Project & FootballIQ: tactical role prediction from football event data, built as an AIOps application \\
+    Data & StatsBomb Open Data (men's competitions since 2003) \\
+    Date & \fiqdate \\
+    Code & \fiqcommit \\
+  \end{tabular}}
+  \end{titlepage}
+  \setcounter{page}{2}}
+\newcommand{\fiqdate}{18 November 2026}
+\newcommand{\fiqcommit}{\code{github.com/MohdAseel/footballiq}}
+\endinput

@@ -239,6 +239,19 @@ services:
 
 # Monitoring data stays per machine (not synced between operating systems); dashboards and rules
 # are provisioned from the repository.
+  # Builds the report PDFs from docs/report (LaTeX) into docs/pdf; on demand only.
+  docs:
+    build: ./docs/report
+    image: footballiq-docs:latest
+    profiles: ["docs"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ./docs:/docs
+    working_dir: /docs/report
+    command: ["sh", "-c", "for f in [0-9]_*.tex FootballIQ_Project_Report.tex; do latexmk \"$$f\" || exit 1; done"]
+
 volumes:
   prometheus-data:
   pushgateway-data:

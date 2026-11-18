@@ -893,8 +893,8 @@ stages:
     deps:
     - path: backend/app
       hash: md5
-      md5: b3bf872c0dae9b23cac3e9afe557f00c.dir
-      size: 83506
+      md5: 602df8a60bb2dde548876f320a6d1c0a.dir
+      size: 83588
       nfiles: 20
     - path: backend/tests
       hash: md5
@@ -918,8 +918,8 @@ stages:
       nfiles: 8
     - path: pipelines
       hash: md5
-      md5: ec7026911f5b0cc3dc691c8088fd8591.dir
-      size: 275975
+      md5: c23a20fb299b9b2b26e958384be1ba5c.dir
+      size: 276003
       nfiles: 48
     - path: pyproject.toml
       hash: md5
@@ -933,7 +933,7 @@ stages:
     outs:
     - path: reports/tests/junit.xml
       hash: md5
-      md5: 175116fc8a975e565114e7e8b5a535ca
+      md5: 25f2226953bf24f1ef05ed03c53639f6
       size: 15054
     - path: reports/tests/summary.json
       hash: md5

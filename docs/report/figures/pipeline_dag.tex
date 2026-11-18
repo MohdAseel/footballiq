@@ -1,0 +1,27 @@
+% DVC pipeline DAG (dvc.yaml): data engineering on the left, model lifecycle on the right.
+% register also reads the outputs of features, split and train (not drawn, to keep the flow readable).
+\begin{tikzpicture}[node distance=6mm and 7mm, every node/.style={font=\sffamily\small}]
+  \node[fiq/stage] (fetch) {fetch};
+  \node[fiq/stage, below=of fetch] (validate) {validate\_raw};
+  \node[fiq/stage, below=of validate, fill=fiqFoil!20, draw=fiqFoil!80!black] (pre) {preprocess\\[-1pt]{\scriptsize Ray}};
+  \node[fiq/stage, below=of pre] (feat) {features};
+  \node[fiq/stage, right=14mm of feat] (split) {split};
+  \node[fiq/stage, below=of feat] (eda) {eda};
+  \node[fiq/stage, above=of split] (train) {train};
+  \node[fiq/stage, above=of train] (eval) {evaluate};
+  \node[fiq/stage, above=of eval, fill=fiqPitch!30] (reg) {register};
+  \node[fiq/stage, right=14mm of reg, fill=roleCB!10, draw=roleCB] (lint) {lint\_test\\[-1pt]{\scriptsize ruff + pytest gate}};
+  \draw[fiq/arrow] (fetch) -- (validate);
+  \draw[fiq/arrow] (fetch.west) -- ++(-5mm,0) |- (pre.west);
+  \draw[fiq/arrow] (validate) -- (pre);
+  \draw[fiq/arrow] (pre) -- (feat);
+  \draw[fiq/arrow] (feat) -- (eda);
+  \draw[fiq/arrow] (feat) -- (split);
+  \draw[fiq/arrow] (feat) -- (train);
+  \draw[fiq/arrow] (split) -- (train);
+  \draw[fiq/arrow] (split.east) -- ++(4mm,0) |- (eval.east);
+  \draw[fiq/arrow] (train) -- (eval);
+  \draw[fiq/arrow] (eval) -- (reg);
+  \draw[fiq/arrow] (lint) -- (reg);
+  \node[fiq/label, below=1.5mm of split, align=center] {grouped by player:\\no player in both sets};
+\end{tikzpicture}

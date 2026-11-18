@@ -4,7 +4,7 @@
     "Tournament samples are short (at most 7 matches per team), so their statistics vary more.",
     "Event data comes from one provider (StatsBomb); definitions such as pressures or carries follow its conventions."
   ],
-  "created_at": "2026-11-14T21:28:17.675329+00:00",
+  "created_at": "2026-11-18T06:03:52.122545+00:00",
   "data": {
     "class_counts": {
       "AM": 117,
@@ -29,7 +29,7 @@
   "limitations": [
     "Men's football only; women's competitions are not part of the training data.",
     "Roles come from the position a player was listed in for most minutes, so tactical nuance inside a role (for example a ball-playing centre-back) is not a separate class.",
-    "Attacking midfielders are the smallest class, so their predictions are the least reliable.",
+    "Attacking midfielders (AM) are the least reliable role: the rarest class, with the least stable label (AM players also play as winger, central midfielder or striker, depending on the formation) and statistics that overlap those roles. Balanced class weights keep AM recall up at the cost of other attacking players being predicted as AM. Treat an AM prediction with a low match percentage as a hint and check the next most likely roles.",
     "Per-90 statistics from fewer than about 450 minutes (270 in tournaments) are excluded because they are too noisy."
   ],
   "metrics": {

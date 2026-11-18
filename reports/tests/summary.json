@@ -2,8 +2,8 @@
   "errors": 0,
   "failures": 0,
   "gate_passed": true,
-  "passed": 133,
+  "passed": 136,
   "ruff_findings": 0,
   "skipped": 0,
-  "tests": 133
+  "tests": 136
 }
